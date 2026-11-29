@@ -1,3 +1,4 @@
+
 name: Build LiteGlass12
 
 on:
@@ -7,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,15 +24,17 @@ jobs:
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
 
-      - name: Install iOS SDK
+      - name: Install SDK
         run: |
           mkdir -p "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks-repo"
-          cp -R "$HOME/theos/sdks-repo/iPhoneOS12.2.sdk" "$HOME/theos/sdks/" || true
-          if [ ! -d "$HOME/theos/sdks/iPhoneOS12.2.sdk" ]; then
-            echo "iPhoneOS12.2 SDK was not found in the SDK repository." >&2
+          SDK=$(find "$HOME/theos/sdks-repo" -maxdepth 1 -type d -name 'iPhoneOS*.sdk' | sort -V | tail -n 1)
+          if [ -z "$SDK" ]; then
+            echo "No iPhoneOS SDK found."
             exit 1
           fi
+          cp -R "$SDK" "$HOME/theos/sdks/"
+          echo "Using SDK: $SDK"
 
       - name: Build package
         run: make package THEOS="$HOME/theos"
