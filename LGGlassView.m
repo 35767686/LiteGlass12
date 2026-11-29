@@ -1,53 +1,29 @@
 #import "LGGlassView.h"
 
-@interface LGGlassView ()
-@property (nonatomic, strong) UIVisualEffectView *blur;
-@property (nonatomic, strong) UIView *tint;
-@property (nonatomic, strong) CAGradientLayer *specular;   // üstten gelen parlama
-@property (nonatomic, strong) CAGradientLayer *rim;        // degrade kenarlık
-@property (nonatomic, strong) CAShapeLayer *rimMask;
-@end
+@implementation LGGlassView {
+    CAGradientLayer *_spec;
+    CAGradientLayer *_rim;
+    CAShapeLayer *_rimMask;
+    CAGradientLayer *_hair;
+}
 
-@implementation LGGlassView
-
-- (instancetype)initWithCornerRadius:(CGFloat)radius {
-    if ((self = [super initWithFrame:CGRectZero])) {
-        _cornerRadius = radius;
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
         self.userInteractionEnabled = NO;
-        self.clipsToBounds = NO;
+        self.backgroundColor = [UIColor clearColor];
+        self.layer.masksToBounds = YES;
 
-        // Gölge (cam yüzeyin altında yumuşak derinlik)
-        self.layer.shadowColor = [UIColor blackColor].CGColor;
-        self.layer.shadowOpacity = 0.18;
-        self.layer.shadowRadius = 14;
-        self.layer.shadowOffset = CGSizeMake(0, 6);
+        // Üstten gelen parlama
+        _spec = [CAGradientLayer layer];
+        _spec.startPoint = CGPointMake(0.5, 0);
+        _spec.endPoint = CGPointMake(0.5, 1);
+        [self.layer addSublayer:_spec];
 
-        // 1) Bulanıklık
-        _blur = [[UIVisualEffectView alloc] initWithEffect:
-                 [UIBlurEffect effectWithStyle:UIBlurEffectStyleLight]];
-        _blur.clipsToBounds = YES;
-        [self addSubview:_blur];
-
-        // 2) Hafif beyaz ton
-        _tint = [UIView new];
-        _tint.backgroundColor = [UIColor colorWithWhite:1 alpha:0.10];
-        [_blur.contentView addSubview:_tint];
-
-        // 3) Üstte parlama (specular highlight)
-        _specular = [CAGradientLayer layer];
-        _specular.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.35].CGColor,
-                             (id)[UIColor colorWithWhite:1 alpha:0.05].CGColor,
-                             (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
-        _specular.locations = @[@0, @0.45, @1];
-        _specular.startPoint = CGPointMake(0.5, 0);
-        _specular.endPoint = CGPointMake(0.5, 1);
-        [_blur.contentView.layer addSublayer:_specular];
-
-        // 4) Degrade kenarlık (sol-üst parlak, sağ-alt soluk)
+        // Degrade kenarlık (sol-üst parlak, sağ-alt soluk)
         _rim = [CAGradientLayer layer];
-        _rim.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.9].CGColor,
-                        (id)[UIColor colorWithWhite:1 alpha:0.15].CGColor,
-                        (id)[UIColor colorWithWhite:1 alpha:0.55].CGColor];
+        _rim.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.85].CGColor,
+                        (id)[UIColor colorWithWhite:1 alpha:0.12].CGColor,
+                        (id)[UIColor colorWithWhite:1 alpha:0.50].CGColor];
         _rim.startPoint = CGPointMake(0, 0);
         _rim.endPoint = CGPointMake(1, 1);
         _rimMask = [CAShapeLayer layer];
@@ -56,27 +32,58 @@
         _rimMask.lineWidth = 1.2;
         _rim.mask = _rimMask;
         [self.layer addSublayer:_rim];
+
+        // Dock gibi düz yüzeyler için üst kenar çizgisi
+        _hair = [CAGradientLayer layer];
+        _hair.startPoint = CGPointMake(0, 0.5);
+        _hair.endPoint = CGPointMake(1, 0.5);
+        _hair.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.0].CGColor,
+                         (id)[UIColor colorWithWhite:1 alpha:0.55].CGColor,
+                         (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
+        _hair.locations = @[@0, @0.5, @1];
+        [self.layer addSublayer:_hair];
     }
     return self;
+}
+
+- (void)setFlat:(BOOL)flat {
+    if (_flat != flat) { _flat = flat; [self setNeedsLayout]; }
+}
+
+- (void)setCornerRadius:(CGFloat)r {
+    if (_cornerRadius != r) { _cornerRadius = r; [self setNeedsLayout]; }
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect b = self.bounds;
-    CGFloat r = MIN(self.cornerRadius, MIN(b.size.width, b.size.height) / 2.0);
-
-    _blur.frame = b;
-    _blur.layer.cornerRadius = r;
-    _tint.frame = b;
+    CGFloat w = b.size.width, h = b.size.height;
+    CGFloat r = _flat ? 0 : MIN(_cornerRadius, MIN(w, h) / 2.0);
 
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    _specular.frame = b;
-    _specular.cornerRadius = r;
-    _rim.frame = b;
-    _rimMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(b, 0.6, 0.6)
-                                               cornerRadius:r].CGPath;
-    self.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r].CGPath;
+    self.layer.cornerRadius = r;
+
+    if (_flat) {
+        _spec.frame = CGRectMake(0, 0, w, MIN(h * 0.6, 48));
+        _spec.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.16].CGColor,
+                         (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
+        _spec.locations = nil;
+        _hair.hidden = NO;
+        _hair.frame = CGRectMake(0, 0, w, 1);
+        _rim.hidden = YES;
+    } else {
+        _spec.frame = CGRectMake(0, 0, w, h * 0.6);
+        _spec.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.28].CGColor,
+                         (id)[UIColor colorWithWhite:1 alpha:0.07].CGColor,
+                         (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
+        _spec.locations = @[@0, @0.5, @1];
+        _hair.hidden = YES;
+        _rim.hidden = NO;
+        _rim.frame = b;
+        _rimMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(b, 0.6, 0.6)
+                                                   cornerRadius:r].CGPath;
+    }
     [CATransaction commit];
 }
 

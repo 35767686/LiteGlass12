@@ -1,5 +1,6 @@
-LiquidGlass - iOS 12 liquid glass tweak
+LiquidGlass v0.0.2 - iOS 12 liquid glass overlay
 
-1) GitHub'da yeni bir PUBLIC depo olusturun.
-2) Bu klasorun ICINDEKI her seyi (.github klasoru dahil) depoya yukleyin.
-3) Actions sekmesinden derlemeyi bekleyin, Artifacts'tan .deb dosyasini indirin.
+Orijinal blur korunur, ustune cam parlamasi ve kenarlik eklenir.
+Dark mode tweak'leri ile uyumludur. Dock orijinal sekliyle kalir.
+
+GitHub'a ayni adli dosyalari yukleyin (eskilerin ustune yazilir), Actions'tan .deb indirin.

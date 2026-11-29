@@ -1,7 +1,7 @@
 Package: com.example.liquidglass
 Name: LiquidGlass
 Depends: mobilesubstrate
-Version: 0.0.1
+Version: 0.0.2
 Architecture: iphoneos-arm
 Description: iOS 26 tarzı "liquid glass" efekti (dock ve bildirim bannerları)
 Maintainer: you
