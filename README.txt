@@ -1,6 +1,7 @@
-LiquidGlass v0.0.2 - iOS 12 liquid glass overlay
+LiquidGlass v0.0.3 - iOS 12
 
-Orijinal blur korunur, ustune cam parlamasi ve kenarlik eklenir.
-Dark mode tweak'leri ile uyumludur. Dock orijinal sekliyle kalir.
+- Gercek Liquid Glass (Metal isik kirilmasi) + hafif cam
+- Ayarlar uygulamasinda "LiquidGlass" bolumu (PreferenceLoader gerekir)
 
-GitHub'a ayni adli dosyalari yukleyin (eskilerin ustune yazilir), Actions'tan .deb indirin.
+GitHub'a tum dosya ve klasorleri yukleyin (liquidglassprefs/ ve layout/ klasorleri dahil).
+Credits ve GPL-3.0 icin NOTICE ve LICENSE dosyalarina bakin.

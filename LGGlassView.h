@@ -1,8 +1,8 @@
 #import <UIKit/UIKit.h>
 
-// Mevcut bulanıklığın ÜSTÜNE konan cam parlaması + kenarlık katmanı.
-// Kendi blur'ü yoktur, bu yüzden altındaki sistem/dark mode görünümü korunur.
+// Mevcut bulaniklifin USTUNE konan cam parlamasi + kenarlik katmani.
 @interface LGGlassView : UIView
 @property (nonatomic, assign) CGFloat cornerRadius;
-@property (nonatomic, assign) BOOL flat;   // köşesiz (dock gibi) yüzeyler için
+@property (nonatomic, assign) BOOL flat;          // kosesiz (dock gibi) yuzeyler
+@property (nonatomic, assign) CGFloat intensity;  // 0..1.5
 @end

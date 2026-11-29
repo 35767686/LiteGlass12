@@ -1,0 +1,389 @@
+#import "LGEngine.h"
+#import "LGMetalGlassView.h"
+#import "LGPrefs.h"
+#import <QuartzCore/QuartzCore.h>
+#import <dlfcn.h>
+#import <objc/message.h>
+
+// Shader ile ayni sirada, hepsi float
+typedef struct {
+    float sizeX, sizeY;
+    float originX, originY;
+    float scaleX, scaleY;
+    float screenX, screenY;
+    float radius, dark;
+    float tintR, tintG, tintB, tintA;
+    float ior, bezel, dispersion, specular, mip, saturation, refraction, lite;
+} LGUniforms;
+
+// Yuvarlak koseli dikdortgen SDF + dis bukey kenar (Snell) ile isik kirilmasi.
+static NSString *LGShaderSource(void) {
+    return
+    @"#include <metal_stdlib>\n"
+    @"using namespace metal;\n"
+    @"struct LGOut { float4 position [[position]]; float2 uv; };\n"
+    @"struct LGUniforms {\n"
+    @"  float sizeX, sizeY; float originX, originY; float scaleX, scaleY; float screenX, screenY;\n"
+    @"  float radius, dark; float tintR, tintG, tintB, tintA;\n"
+    @"  float ior, bezel, dispersion, specular, mip, saturation, refraction, lite;\n"
+    @"};\n"
+    @"vertex LGOut lg_vertex(uint vid [[vertex_id]]) {\n"
+    @"  float2 p = float2(float((vid << 1) & 2), float(vid & 2));\n"
+    @"  LGOut o; o.position = float4(p * 2.0 - 1.0, 0.0, 1.0); o.uv = float2(p.x, 1.0 - p.y); return o;\n"
+    @"}\n"
+    @"static float3 lg_bg(texture2d<float> bg, sampler s, constant LGUniforms &u, float2 local, float lvl) {\n"
+    @"  float2 w = float2(u.originX, u.originY) + local * float2(u.scaleX, u.scaleY);\n"
+    @"  float2 uv = w / float2(u.screenX, u.screenY);\n"
+    @"  float2 px = 1.0 / float2(bg.get_width(), bg.get_height());\n"
+    @"  float k = exp2(lvl) * 0.5;\n"
+    @"  float3 c = bg.sample(s, uv + float2(-k,  k) * px, level(lvl)).rgb;\n"
+    @"  c += bg.sample(s, uv + float2( k,  k) * px, level(lvl)).rgb;\n"
+    @"  c += bg.sample(s, uv + float2(-k, -k) * px, level(lvl)).rgb;\n"
+    @"  c += bg.sample(s, uv + float2( k, -k) * px, level(lvl)).rgb;\n"
+    @"  return c * 0.25;\n"
+    @"}\n"
+    @"fragment float4 lg_fragment(LGOut in [[stage_in]], constant LGUniforms &u [[buffer(0)]],\n"
+    @"                            texture2d<float> bg [[texture(0)]], sampler s [[sampler(0)]]) {\n"
+    @"  float2 size = float2(u.sizeX, u.sizeY);\n"
+    @"  float2 p = in.uv * size;\n"
+    @"  float2 hs = size * 0.5;\n"
+    @"  float2 q = p - hs;\n"
+    @"  float r = min(u.radius, min(hs.x, hs.y));\n"
+    @"  float2 d2 = abs(q) - (hs - r);\n"
+    @"  float sd = length(max(d2, 0.0)) + min(max(d2.x, d2.y), 0.0) - r;\n"
+    @"  float cover = 1.0 - smoothstep(-0.6, 0.6, sd);\n"
+    @"  if (cover <= 0.0) return float4(0.0);\n"
+    @"  float2 sg = float2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0);\n"
+    @"  float2 n;\n"
+    @"  if (d2.x > 0.0 || d2.y > 0.0) n = normalize(max(d2, 0.0)) * sg;\n"
+    @"  else n = (d2.x > d2.y) ? float2(sg.x, 0.0) : float2(0.0, sg.y);\n"
+    @"  float depth = max(-sd, 0.0);\n"
+    @"  float bz = max(u.bezel, 1.0);\n"
+    @"  float t = clamp(depth / bz, 0.0, 1.0);\n"
+    @"  float om = 1.0 - t;\n"
+    @"  float slope = om / sqrt(max(1.0 - om * om, 0.0025));\n"
+    @"  float sinT = slope * rsqrt(1.0 + slope * slope);\n"
+    @"  float sinR = sinT / u.ior;\n"
+    @"  float tanT = sinT * rsqrt(max(1.0 - sinT * sinT, 0.0004));\n"
+    @"  float tanR = sinR * rsqrt(max(1.0 - sinR * sinR, 0.0004));\n"
+    @"  float thickness = bz * u.refraction;\n"
+    @"  float disp = min(thickness * (tanT - tanR), bz * 1.5) * (t < 1.0 ? 1.0 : 0.0);\n"
+    @"  float3 col;\n"
+    @"  if (u.lite > 0.5) {\n"
+    @"    float2 uv = (float2(u.originX, u.originY) + (p - n * disp) * float2(u.scaleX, u.scaleY)) / float2(u.screenX, u.screenY);\n"
+    @"    col = bg.sample(s, uv, level(0.0)).rgb;\n"
+    @"  } else {\n"
+    @"    float dr = disp * (1.0 - u.dispersion);\n"
+    @"    float dg = disp;\n"
+    @"    float db = disp * (1.0 + u.dispersion);\n"
+    @"    col.r = lg_bg(bg, s, u, p - n * dr, u.mip).r;\n"
+    @"    col.g = lg_bg(bg, s, u, p - n * dg, u.mip).g;\n"
+    @"    col.b = lg_bg(bg, s, u, p - n * db, u.mip).b;\n"
+    @"  }\n"
+    @"  float lum = dot(col, float3(0.299, 0.587, 0.114));\n"
+    @"  col = mix(float3(lum), col, u.saturation);\n"
+    @"  col = mix(col, float3(u.tintR, u.tintG, u.tintB), u.tintA);\n"
+    @"  float2 L = normalize(float2(-0.55, -0.83));\n"
+    @"  float edgeLine = 1.0 - smoothstep(0.0, 1.3, depth);\n"
+    @"  float vert = 0.35 + 0.65 * abs(n.y);\n"
+    @"  float fres = edgeLine * vert * mix(0.32, 0.9, 1.0 - u.dark) * u.specular * 3.0;\n"
+    @"  float wide = exp(-depth / max(bz * 0.45, 1.0));\n"
+    @"  float g1 = pow(saturate(dot(n, L)), 2.2);\n"
+    @"  float g2 = pow(saturate(dot(n, -L)), 2.8) * 0.65;\n"
+    @"  float glare = (g1 + g2) * wide * u.specular * (u.lite > 0.5 ? 0.35 : 1.0);\n"
+    @"  col += float3(fres + glare);\n"
+    @"  col = clamp(col, 0.0, 1.0);\n"
+    @"  return float4(col * cover, cover);\n"
+    @"}\n";
+}
+
+@implementation LGEngine {
+    id<MTLCommandQueue> _queue;
+    id<MTLRenderPipelineState> _pipeline;
+    id<MTLSamplerState> _sampler;
+    NSHashTable<LGMetalGlassView *> *_views;
+    CADisplayLink *_link;
+    NSMutableArray<id<MTLTexture>> *_textures;
+    int _texIndex;
+    void *_bitmap;
+    CGContextRef _ctx;
+    int _bw, _bh;
+    CFTimeInterval _lastCapture;
+    uint64_t _lastHash;
+    BOOL _bgChanged;
+    int _idle;
+    float _avgLum;
+    CFTypeRef (*_screenFn)(void);
+}
+
++ (instancetype)shared {
+    static LGEngine *e;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ e = [LGEngine new]; });
+    return e;
+}
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _views = [NSHashTable weakObjectsHashTable];
+        _textures = [NSMutableArray array];
+        _avgLum = 0.5f;
+        _device = MTLCreateSystemDefaultDevice();
+        // Ekran goruntusu: UIKit'in ozel fonksiyonu
+        _screenFn = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage");
+        if (_device && _screenFn) {
+            _queue = [_device newCommandQueue];
+            [self buildPipeline];
+        } else {
+            NSLog(@"[LiquidGlass] Metal veya ekran yakalama yok, hafif cam kullanilacak.");
+        }
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(lowMemory)
+            name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
+    }
+    return self;
+}
+
+- (BOOL)available { return _pipeline != nil && _queue != nil; }
+
+- (void)buildPipeline {
+    NSError *err = nil;
+    id<MTLLibrary> lib = [_device newLibraryWithSource:LGShaderSource() options:nil error:&err];
+    if (!lib) { NSLog(@"[LiquidGlass] shader derlenemedi: %@", err); return; }
+    MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
+    d.vertexFunction = [lib newFunctionWithName:@"lg_vertex"];
+    d.fragmentFunction = [lib newFunctionWithName:@"lg_fragment"];
+    d.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+    _pipeline = [_device newRenderPipelineStateWithDescriptor:d error:&err];
+    if (!_pipeline) { NSLog(@"[LiquidGlass] pipeline kurulamadi: %@", err); return; }
+    MTLSamplerDescriptor *sd = [MTLSamplerDescriptor new];
+    sd.minFilter = MTLSamplerMinMagFilterLinear;
+    sd.magFilter = MTLSamplerMinMagFilterLinear;
+    sd.mipFilter = MTLSamplerMipFilterLinear;
+    sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+    sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+    _sampler = [_device newSamplerStateWithDescriptor:sd];
+}
+
+- (void)lowMemory { [_textures removeAllObjects]; }
+
+#pragma mark - Kayit
+
+- (void)registerView:(LGMetalGlassView *)v {
+    [_views addObject:v];
+    _bgChanged = YES;
+    [self updateLink];
+}
+
+- (void)unregisterView:(LGMetalGlassView *)v {
+    [_views removeObject:v];
+    [self updateLink];
+}
+
+- (void)refresh {
+    for (LGMetalGlassView *v in _views.allObjects) [v markDirty];
+    _bgChanged = YES;
+    [self updateLink];
+}
+
+- (void)updateLink {
+    LGPrefs *P = [LGPrefs shared];
+    BOOL need = P.enabled && P.metal && self.available && _views.count > 0;
+    if (need && !_link) {
+        _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
+        _link.preferredFramesPerSecond = 30;
+        [_link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+    } else if (!need && _link) {
+        [_link invalidate];
+        _link = nil;
+    }
+}
+
+#pragma mark - Dongu
+
+- (BOOL)isVisible:(UIView *)v {
+    if (!v.window || v.bounds.size.width < 1 || v.bounds.size.height < 1) return NO;
+    for (UIView *c = v; c; c = c.superview) {
+        if (c.isHidden || c.alpha < 0.01) return NO;
+    }
+    return YES;
+}
+
+// Bir uygulama on plandaysa ana ekran yuzeylerini cizme
+- (BOOL)appInFront {
+    id app = [UIApplication sharedApplication];
+    SEL s = NSSelectorFromString(@"_accessibilityFrontMostApplication");
+    if ([app respondsToSelector:s]) {
+        id front = ((id (*)(id, SEL))objc_msgSend)(app, s);
+        return front != nil;
+    }
+    return NO;
+}
+
+- (void)tick:(CADisplayLink *)l {
+    LGPrefs *P = [LGPrefs shared];
+    if (!P.enabled || !P.metal || !self.available) return;
+
+    BOOL appFront = [self appInFront];
+    NSMutableArray<LGMetalGlassView *> *visible = [NSMutableArray array];
+    for (LGMetalGlassView *v in _views.allObjects) {
+        if (v.homeSurface && appFront) continue;
+        if ([self isVisible:v]) [visible addObject:v];
+    }
+    if (visible.count == 0) return;
+
+    CFTimeInterval now = CACurrentMediaTime();
+    double fps = MAX(2.0, MIN(30.0, (double)P.fps));
+    double interval = 1.0 / fps;
+    if (_idle > 8) interval *= 3.0;   // ekran duruyorsa seyrek yakala
+    BOOL anyDirty = NO;
+    for (LGMetalGlassView *v in visible) if (v.dirty) { anyDirty = YES; break; }
+
+    BOOL captured = NO;
+    if (now - _lastCapture >= interval || (anyDirty && now - _lastCapture >= 0.08)) {
+        _lastCapture = now;
+        captured = [self capture:P];
+        if (captured) { if (_bgChanged) _idle = 0; else _idle++; }
+    }
+    if (_textures.count != 2) return;
+
+    UIWindow *w0 = visible.firstObject.window;
+    CGSize screen = w0.screen.bounds.size;
+    NSMutableArray *rects = [NSMutableArray array];
+    BOOL needDraw = (captured && _bgChanged);
+    for (LGMetalGlassView *v in visible) {
+        CALayer *pl = v.layer.presentationLayer ?: v.layer;
+        UIWindow *win = v.window;
+        CGRect r = [pl convertRect:pl.bounds toLayer:win.layer];
+        r.origin.x += win.frame.origin.x;
+        r.origin.y += win.frame.origin.y;
+        [rects addObject:[NSValue valueWithCGRect:r]];
+        if (v.dirty || !CGRectEqualToRect(r, v.lastRect)) needDraw = YES;
+    }
+    if (!needDraw) return;
+
+    id<MTLCommandBuffer> cb = [_queue commandBuffer];
+    if (!cb) return;
+    id<MTLTexture> tex = _textures[_texIndex];
+    if (captured && _bgChanged && P.blur > 0.01f) {
+        id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+        [blit generateMipmapsForTexture:tex];
+        [blit endEncoding];
+    }
+    float maxMip = (float)MAX((int)tex.mipmapLevelCount - 1, 0);
+
+    BOOL light = (P.tone == 1) || (P.tone == 0 && _avgLum > 0.6f);
+
+    for (NSUInteger i = 0; i < visible.count; i++) {
+        LGMetalGlassView *v = visible[i];
+        CGRect r = [rects[i] CGRectValue];
+        v.lastRect = r;
+        v.dirty = NO;
+        id<CAMetalDrawable> drawable = [v.metalLayer nextDrawable];
+        if (!drawable) { v.dirty = YES; continue; }
+
+        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = drawable.texture;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+        if (!enc) continue;
+
+        LGUniforms u;
+        memset(&u, 0, sizeof(u));
+        CGRect b = v.bounds;
+        u.sizeX = b.size.width;  u.sizeY = b.size.height;
+        u.originX = r.origin.x;  u.originY = r.origin.y;
+        u.scaleX = b.size.width  > 0 ? r.size.width  / b.size.width  : 1;
+        u.scaleY = b.size.height > 0 ? r.size.height / b.size.height : 1;
+        u.screenX = screen.width; u.screenY = screen.height;
+        u.radius = v.cornerRadius;
+        u.dark = light ? 0 : 1;
+        if (light) { u.tintR = 1; u.tintG = 1; u.tintB = 1; u.tintA = 0.26f; }
+        else       { u.tintR = 0.04f; u.tintG = 0.04f; u.tintB = 0.06f; u.tintA = 0.26f; }
+        u.ior = 1.5f;
+        u.bezel = P.bezel;
+        u.dispersion = P.dispersion;
+        u.specular = (light ? 0.30f : 0.26f) * P.intensity;
+        u.mip = MIN(MAX(P.blur, 0.0f), maxMip);
+        u.saturation = 1.18f;
+        u.refraction = P.refraction;
+        u.lite = P.lite ? 1 : 0;
+
+        [enc setRenderPipelineState:_pipeline];
+        [enc setFragmentBytes:&u length:sizeof(u) atIndex:0];
+        [enc setFragmentTexture:tex atIndex:0];
+        [enc setFragmentSamplerState:_sampler atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+        [cb presentDrawable:drawable];
+    }
+    [cb commit];
+}
+
+#pragma mark - Ekran yakalama
+
+- (BOOL)capture:(LGPrefs *)P {
+    if (!_screenFn) return NO;
+    UIImage *img = nil;
+    CFTypeRef ref = _screenFn();
+    if (ref) img = CFBridgingRelease(ref);
+    CGImageRef cg = img.CGImage;
+    if (!cg) return NO;
+
+    CGSize screen = [UIScreen mainScreen].bounds.size;
+    float res = MIN(MAX(P.resolution, 0.25f), 1.0f);
+    int w = MAX((int)lround(screen.width * res), 8);
+    int h = MAX((int)lround(screen.height * res), 8);
+    if (w != _bw || h != _bh || !_ctx || _textures.count != 2) [self rebuildW:w H:h];
+    if (!_ctx || _textures.count != 2) return NO;
+
+    CGContextSetInterpolationQuality(_ctx, kCGInterpolationLow);
+    CGContextDrawImage(_ctx, CGRectMake(0, 0, w, h), cg);
+
+    // Seyrek ornekleme: degisim var mi + ortalama parlaklik (otomatik acik/koyu ton icin)
+    int count = w * h;
+    const uint32_t *words = (const uint32_t *)_bitmap;
+    uint64_t hash = 1469598103934665603ULL;
+    double lum = 0; int n = 0;
+    for (int i = 0; i < count; i += 53) {
+        uint32_t px = words[i];
+        hash = (hash ^ px) * 1099511628211ULL;
+        double bb = px & 0xFF, gg = (px >> 8) & 0xFF, rr = (px >> 16) & 0xFF;
+        lum += 0.299 * rr + 0.587 * gg + 0.114 * bb;
+        n++;
+    }
+    if (n > 0) _avgLum = (float)(lum / n / 255.0);
+    _bgChanged = (hash != _lastHash);
+    _lastHash = hash;
+    if (_bgChanged) {
+        _texIndex = (_texIndex + 1) % 2;
+        [_textures[_texIndex] replaceRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0
+                                  withBytes:_bitmap bytesPerRow:(NSUInteger)w * 4];
+    }
+    return YES;
+}
+
+- (void)rebuildW:(int)w H:(int)h {
+    if (_ctx) { CGContextRelease(_ctx); _ctx = NULL; }
+    if (_bitmap) { free(_bitmap); _bitmap = NULL; }
+    _bw = w; _bh = h;
+    _bitmap = calloc((size_t)w * h, 4);
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    _ctx = CGBitmapContextCreate(_bitmap, w, h, 8, (size_t)w * 4, cs,
+                                 kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGColorSpaceRelease(cs);
+    MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                  width:w height:h mipmapped:YES];
+    td.usage = MTLTextureUsageShaderRead;
+    [_textures removeAllObjects];
+    for (int i = 0; i < 2; i++) {
+        id<MTLTexture> t = [_device newTextureWithDescriptor:td];
+        if (t) [_textures addObject:t];
+    }
+    _texIndex = 0;
+    _lastHash = 0;
+    _bgChanged = YES;
+}
+
+@end

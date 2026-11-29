@@ -1,0 +1,61 @@
+#import "LGPrefs.h"
+
+NSString *const LGPrefsChanged = @"LGPrefsChanged";
+static NSString *const kDomain = @"com.example.liquidglass";
+static NSString *const kNotify = @"com.example.liquidglass/prefschanged";
+
+static id LGRead(NSString *key) {
+    CFPropertyListRef v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kDomain);
+    return v ? CFBridgingRelease(v) : nil;
+}
+static BOOL LGBool(NSString *k, BOOL d) {
+    id v = LGRead(k);
+    return [v respondsToSelector:@selector(boolValue)] ? [v boolValue] : d;
+}
+static float LGFloat(NSString *k, float d) {
+    id v = LGRead(k);
+    return [v respondsToSelector:@selector(floatValue)] ? [v floatValue] : d;
+}
+
+static void LGPrefsCallback(CFNotificationCenterRef c, void *o, CFStringRef n, const void *obj, CFDictionaryRef ui) {
+    [[LGPrefs shared] reload];
+}
+
+@implementation LGPrefs
+
++ (instancetype)shared {
+    static LGPrefs *s;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        s = [LGPrefs new];
+        [s reload];
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        LGPrefsCallback, (__bridge CFStringRef)kNotify, NULL,
+                                        CFNotificationSuspensionBehaviorCoalesce);
+    });
+    return s;
+}
+
+- (void)reload {
+    CFPreferencesAppSynchronize((__bridge CFStringRef)kDomain);
+    _enabled    = LGBool(@"enabled", YES);
+    _metal      = LGBool(@"metal", YES);
+    _dock       = LGBool(@"dock", YES);
+    _folders    = LGBool(@"folders", YES);
+    _banners    = LGBool(@"banners", YES);
+    _others     = LGBool(@"others", YES);
+    _lite       = LGBool(@"lite", YES);
+    _refraction = LGFloat(@"refraction", 0.8f);
+    _bezel      = LGFloat(@"bezel", 10.0f);
+    _dispersion = LGFloat(@"dispersion", 0.0f);
+    _resolution = LGFloat(@"resolution", 0.5f);
+    _blur       = LGFloat(@"blur", 0.0f);
+    _fps        = LGFloat(@"fps", 10.0f);
+    _intensity  = LGFloat(@"intensity", 1.0f);
+    _tone       = (NSInteger)LGFloat(@"tone", 0);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:LGPrefsChanged object:nil];
+    });
+}
+
+@end

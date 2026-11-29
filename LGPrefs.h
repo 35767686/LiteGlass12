@@ -1,0 +1,23 @@
+#import <Foundation/Foundation.h>
+
+extern NSString *const LGPrefsChanged;
+
+@interface LGPrefs : NSObject
+@property (nonatomic, assign) BOOL enabled;
+@property (nonatomic, assign) BOOL metal;     // gercek isik kirilmasi
+@property (nonatomic, assign) BOOL dock;
+@property (nonatomic, assign) BOOL folders;
+@property (nonatomic, assign) BOOL banners;   // bildirim, widget, Control Center
+@property (nonatomic, assign) BOOL others;    // diger blur yuzeyler (sadece hafif cam)
+@property (nonatomic, assign) BOOL lite;
+@property (nonatomic, assign) float refraction;
+@property (nonatomic, assign) float bezel;
+@property (nonatomic, assign) float dispersion;
+@property (nonatomic, assign) float resolution;
+@property (nonatomic, assign) float blur;
+@property (nonatomic, assign) float fps;
+@property (nonatomic, assign) float intensity;
+@property (nonatomic, assign) NSInteger tone;  // 0 otomatik, 1 acik, 2 koyu
++ (instancetype)shared;
+- (void)reload;
+@end
