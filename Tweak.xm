@@ -28,7 +28,7 @@ static LGGlassView *LGInstall(UIView *host, CGRect frame, CGFloat radius) {
 %hook SBDockView
 - (void)layoutSubviews {
     %orig;
-    LGHideBackground(self, @[@"_backgroundView"]);
+    LGHideBackground((UIView *)self, @[@"_backgroundView"]);
     UIView *host = (UIView *)self;
     LGInstall(host, CGRectInset(host.bounds, 12, 8), 30);
 }
@@ -38,7 +38,7 @@ static LGGlassView *LGInstall(UIView *host, CGRect frame, CGFloat radius) {
 %hook PLPlatterView
 - (void)layoutSubviews {
     %orig;
-    LGHideBackground(self, @[@"_backgroundView", @"backgroundView"]);
+    LGHideBackground((UIView *)self, @[@"_backgroundView", @"backgroundView"]);
     UIView *host = (UIView *)self;
     LGInstall(host, host.bounds, 22);
 }
