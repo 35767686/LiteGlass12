@@ -1,0 +1,43 @@
+name: Build LiteGlass12
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang make perl git curl python3 libtool autoconf automake zlib1g-dev lzma xz-utils dpkg-dev fakeroot
+
+      - name: Install Theos
+        run: |
+          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
+      - name: Install iOS SDK
+        run: |
+          mkdir -p "$HOME/theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks-repo"
+          cp -R "$HOME/theos/sdks-repo/iPhoneOS12.2.sdk" "$HOME/theos/sdks/" || true
+          if [ ! -d "$HOME/theos/sdks/iPhoneOS12.2.sdk" ]; then
+            echo "iPhoneOS12.2 SDK was not found in the SDK repository." >&2
+            exit 1
+          fi
+
+      - name: Build package
+        run: make package THEOS="$HOME/theos"
+
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteGlass12-deb
+          path: packages/*.deb
+          if-no-files-found: error
