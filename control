@@ -1,9 +1,9 @@
-Package: com.4nn0y3dd.liteglass12
-Name: LiteGlass12
-Version: 0.1.0
-Architecture: iphoneos-arm
-Description: Lightweight UIKit blur experiment for the iOS 12 SpringBoard Dock.
-Maintainer: LiteGlass12 Project
-Author: LiteGlass12 Project
-Section: Tweaks
+Package: com.example.liquidglass
+Name: LiquidGlass
 Depends: mobilesubstrate
+Version: 0.0.1
+Architecture: iphoneos-arm
+Description: iOS 26 tarzı "liquid glass" efekti (dock ve bildirim bannerları)
+Maintainer: you
+Author: you
+Section: Tweaks

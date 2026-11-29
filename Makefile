@@ -1,12 +1,12 @@
-ARCHS = arm64
-TARGET = iphone:clang:12.0:12.0
-THEOS_PACKAGE_SCHEME = rootless
+TARGET := iphone:clang:latest:9.0
+ARCHS = arm64 arm64e
+INSTALL_TARGET_PROCESSES = SpringBoard
+
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = LiteGlass12
-LiteGlass12_FILES = Tweak.xm
-LiteGlass12_CFLAGS = -fobjc-arc
-LiteGlass12_FRAMEWORKS = UIKit
-LiteGlass12_INSTALL_TARGET_PROCESSES = SpringBoard
+TWEAK_NAME = LiquidGlass
+LiquidGlass_FILES = Tweak.xm LGGlassView.m
+LiquidGlass_FRAMEWORKS = UIKit QuartzCore
+LiquidGlass_CFLAGS = -fobjc-arc
 
-include $(THEOS)/makefiles/tweak.mk
+include $(THEOS_MAKE_PATH)/tweak.mk

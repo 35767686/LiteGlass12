@@ -1,31 +1,45 @@
 #import <UIKit/UIKit.h>
-#import <objc/runtime.h>
+#import "LGGlassView.h"
 
-// LiteGlass12 v0.1 — experimental, UIKit blur-based Dock appearance.
-// This is intentionally a simple first build for testing on iOS 12.
+static const NSInteger kLGTag = 0x4C47;
 
-static char LG12EffectKey;
-
-static UIVisualEffectView *LG12EnsureGlass(UIView *host) {
-    UIVisualEffectView *glass = objc_getAssociatedObject(host, &LG12EffectKey);
-    if (!glass) {
-        glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
-        glass.userInteractionEnabled = NO;
-        glass.clipsToBounds = YES;
-        glass.layer.cornerRadius = 18.0;
-        glass.layer.masksToBounds = YES;
-        objc_setAssociatedObject(host, &LG12EffectKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [host insertSubview:glass atIndex:0];
+static void LGHideBackground(UIView *host, NSArray<NSString *> *keys) {
+    for (NSString *key in keys) {
+        @try {
+            id v = [host valueForKey:key];
+            if ([v isKindOfClass:[UIView class]]) ((UIView *)v).hidden = YES;
+        } @catch (__unused NSException *e) {}
     }
-    return glass;
 }
 
-%hook SBIconDockView
+static LGGlassView *LGInstall(UIView *host, CGRect frame, CGFloat radius) {
+    LGGlassView *g = (LGGlassView *)[host viewWithTag:kLGTag];
+    if (!g) {
+        g = [[LGGlassView alloc] initWithCornerRadius:radius];
+        g.tag = kLGTag;
+        [host insertSubview:g atIndex:0];
+    }
+    g.cornerRadius = radius;
+    g.frame = frame;
+    return g;
+}
+
+// --- Dock: yüzen cam hap ---
+%hook SBDockView
 - (void)layoutSubviews {
     %orig;
-    UIVisualEffectView *glass = LG12EnsureGlass(self);
-    glass.frame = self.bounds;
-    glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [self sendSubviewToBack:glass];
+    LGHideBackground(self, @[@"_backgroundView"]);
+    UIView *host = (UIView *)self;
+    LGInstall(host, CGRectInset(host.bounds, 12, 8), 30);
+}
+%end
+
+// --- Bildirim bannerları / platter'lar ---
+%hook PLPlatterView
+- (void)layoutSubviews {
+    %orig;
+    LGHideBackground(self, @[@"_backgroundView", @"backgroundView"]);
+    UIView *host = (UIView *)self;
+    LGInstall(host, host.bounds, 22);
 }
 %end
