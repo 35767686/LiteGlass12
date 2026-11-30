@@ -1,8 +1,8 @@
 #import "LGPrefs.h"
 
 NSString *const LGPrefsChanged = @"LGPrefsChanged";
-static NSString *const kDomain = @"com.example.liquidglass";
-static NSString *const kNotify = @"com.example.liquidglass/prefschanged";
+static NSString *const kDomain = @"com.4nn0yy.littleglass12";
+static NSString *const kNotify = @"com.4nn0yy.littleglass12/prefschanged";
 
 static id LGRead(NSString *key) {
     CFPropertyListRef v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kDomain);
@@ -41,6 +41,7 @@ static void LGPrefsCallback(CFNotificationCenterRef c, void *o, CFStringRef n, c
     _enabled    = LGBool(@"enabled", YES);
     _metal      = LGBool(@"metal", YES);
     _dock       = LGBool(@"dock", YES);
+    _dockMetal  = LGBool(@"dockMetal", YES);
     _folders    = LGBool(@"folders", YES);
     _banners    = LGBool(@"banners", YES);
     _controlCenter = LGBool(@"controlCenter", NO);

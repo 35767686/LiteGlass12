@@ -135,7 +135,7 @@ static NSString *LGShaderSource(void) {
             _queue = [_device newCommandQueue];
             [self buildPipeline];
         } else {
-            NSLog(@"[LiquidGlass] Metal veya ekran yakalama yok, hafif cam kullanilacak.");
+            NSLog(@"[LittleGlass12] Metal veya ekran yakalama yok, hafif cam kullanilacak.");
         }
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(lowMemory)
             name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
@@ -148,13 +148,13 @@ static NSString *LGShaderSource(void) {
 - (void)buildPipeline {
     NSError *err = nil;
     id<MTLLibrary> lib = [_device newLibraryWithSource:LGShaderSource() options:nil error:&err];
-    if (!lib) { NSLog(@"[LiquidGlass] shader derlenemedi: %@", err); return; }
+    if (!lib) { NSLog(@"[LittleGlass12] shader derlenemedi: %@", err); return; }
     MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
     d.vertexFunction = [lib newFunctionWithName:@"lg_vertex"];
     d.fragmentFunction = [lib newFunctionWithName:@"lg_fragment"];
     d.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
     _pipeline = [_device newRenderPipelineStateWithDescriptor:d error:&err];
-    if (!_pipeline) { NSLog(@"[LiquidGlass] pipeline kurulamadi: %@", err); return; }
+    if (!_pipeline) { NSLog(@"[LittleGlass12] pipeline kurulamadi: %@", err); return; }
     MTLSamplerDescriptor *sd = [MTLSamplerDescriptor new];
     sd.minFilter = MTLSamplerMinMagFilterLinear;
     sd.magFilter = MTLSamplerMinMagFilterLinear;

@@ -1,8 +1,12 @@
-LiquidGlass tweak - credits
+LittleGlass 12 - credits
+
+Developer: 4nn0y3dd
+Code and documentation: written by Claude (an AI assistant by Anthropic) under the
+direction of the developer.
 
 The refraction technique (rounded-rect SDF, convex bezel, Snell's law displacement,
 optional dispersion, shared background capture, Lite mode and the list of tunable
-parameters) is taken from "Mochy iOS" (Mochy-iOS Lite Glass), an iOS 12+ port of
+parameters) is based on "Mochy iOS" (Mochy-iOS Lite Glass), an iOS 12+ port of
 Mochy Music by realidkroo, licensed GPL-3.0.
 
 Because of that, this tweak is also distributed under GPL-3.0 (see LICENSE).

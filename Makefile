@@ -4,12 +4,12 @@ INSTALL_TARGET_PROCESSES = SpringBoard
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = LiquidGlass
-LiquidGlass_FILES = Tweak.xm LGGlassView.m LGMetalGlassView.m LGEngine.m LGPrefs.m
-LiquidGlass_FRAMEWORKS = UIKit QuartzCore Metal CoreGraphics
-LiquidGlass_CFLAGS = -fobjc-arc
+TWEAK_NAME = LittleGlass12
+LittleGlass12_FILES = Tweak.xm LGGlassView.m LGMetalGlassView.m LGEngine.m LGPrefs.m
+LittleGlass12_FRAMEWORKS = UIKit QuartzCore Metal CoreGraphics
+LittleGlass12_CFLAGS = -fobjc-arc
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
-SUBPROJECTS += liquidglassprefs
+SUBPROJECTS += littleglass12prefs
 include $(THEOS_MAKE_PATH)/aggregate.mk

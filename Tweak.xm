@@ -137,7 +137,8 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     CGFloat r = LGRadius(host);
     BOOL flat = (r < 1);
     // Gercek isik kirilmasi koseleri yuvarlak yuzeylerde (dock tam genislik: hafif cam)
-    BOOL useMetal = P.metal && !flat && kind != LGKindOther && [LGEngine shared].available;
+    BOOL dockMetal = (kind == LGKindDock && P.dockMetal);
+    BOOL useMetal = P.metal && (!flat || dockMetal) && kind != LGKindOther && [LGEngine shared].available;
 
     // Orijinal materyali gizle / seyrelt (sadece arka plan gorevi goren yuzeylerde)
     if (sibling) LGSetActive(host, YES);
@@ -166,7 +167,7 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
         LGPlace(m, container, g, sibling);   // cam zeminin hemen ustune
         m.hidden = NO;
         m.cornerRadius = r;
-        m.strength = 1.0;
+        m.strength = (kind == LGKindDock) ? 1.6 : 1.0;   // dock: daha belirgin kirilma
         m.homeSurface = (kind == LGKindDock || kind == LGKindFolder);
         if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
     } else if (m) {

@@ -1,0 +1,579 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Changes apply instantly. No respring needed.</string>
+			<key>label</key>
+			<string>General</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>metal</string>
+			<key>label</key>
+			<string>Real Liquid Glass (Metal refraction)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>lite</string>
+			<key>label</key>
+			<string>Lite Glass (faster)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSLinkListCell</string>
+			<key>default</key>
+			<integer>0</integer>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>detail</key>
+			<string>PSListItemsController</string>
+			<key>key</key>
+			<string>tone</string>
+			<key>label</key>
+			<string>Glass Tone</string>
+			<key>validTitles</key>
+			<array>
+				<string>Auto</string>
+				<string>Light</string>
+				<string>Dark</string>
+			</array>
+			<key>validValues</key>
+			<array>
+				<integer>0</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+			</array>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Refraction works best on rounded surfaces. The dock keeps its original full-width shape.</string>
+			<key>label</key>
+			<string>Where to apply</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>dock</string>
+			<key>label</key>
+			<string>Dock</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>dockMetal</string>
+			<key>label</key>
+			<string>Dock refraction (Metal)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>folders</string>
+			<key>label</key>
+			<string>Folders</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>banners</string>
+			<key>label</key>
+			<string>Notifications &amp; widgets</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>controlCenter</string>
+			<key>label</key>
+			<string>Control Center (experimental)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>others</string>
+			<key>label</key>
+			<string>Other blur surfaces</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Glass base puts a clear glass tile behind every icon, ideal for glass icon themes. Icon refraction bends the background through each tile and is heavy on older devices.</string>
+			<key>label</key>
+			<string>Home screen icons</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>icons</string>
+			<key>label</key>
+			<string>Icon glass base</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>iconMetal</string>
+			<key>label</key>
+			<string>Icon refraction (Metal, heavy)</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Tile tint and rim visibility. Raise it for more visible glass behind icons.</string>
+			<key>label</key>
+			<string>Icon glass strength</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>iconStrength</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>0 = fully clear glass. Raise it to bring the stock blurred material back.</string>
+			<key>label</key>
+			<string>Original blur visibility</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>materialAlpha</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Glass tint</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.08</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>tint</string>
+			<key>max</key>
+			<real>0.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Refraction strength</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.8</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>refraction</string>
+			<key>max</key>
+			<real>1.5</real>
+			<key>min</key>
+			<real>0.1</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Bezel (edge thickness)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>10.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>bezel</string>
+			<key>max</key>
+			<real>24.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Chromatic dispersion</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>dispersion</string>
+			<key>max</key>
+			<real>0.12</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Blur</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>blur</string>
+			<key>max</key>
+			<real>4.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Highlight intensity</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>1.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>intensity</string>
+			<key>max</key>
+			<real>1.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Lower values use less battery and CPU.</string>
+			<key>label</key>
+			<string>Background resolution</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.5</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>resolution</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.25</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>8-12 is recommended for an iPhone 6 Plus. Capture slows down automatically while the screen is static.</string>
+			<key>label</key>
+			<string>Refresh rate (FPS)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>10.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>fps</string>
+			<key>max</key>
+			<real>30.0</real>
+			<key>min</key>
+			<real>2.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>LittleGlass 12 brings the look of Liquid Glass to iOS 12. iOS 26 introduced transparent, lens-like glass surfaces that bend the content behind them. iOS 12 only has frosted blur, so this tweak replaces the stock blurred materials with clear glass and uses a Metal shader to refract the background through the glass edges. It can also place a glass tile behind every home screen icon, which pairs well with glass icon themes.</string>
+			<key>label</key>
+			<string>About LittleGlass 12</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Developer: 4nn0y3dd
+Bundle ID: com.4nn0yy.littleglass12
+Version: 0.9.1 (beta)
+License: GPL-3.0
+Target: iOS 12, arm64 devices. The main test device is an iPhone 6 Plus.</string>
+			<key>label</key>
+			<string>Developer</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>This tweak was created with the help of artificial intelligence. The code and all of the descriptions you see here were written by Claude, an AI assistant made by Anthropic, under the direction of the developer, 4nn0y3dd. The developer chose the goals, installed and tested every build on a real device, reported what looked wrong and steered each revision. The source code is public so anyone can read exactly what the tweak does.</string>
+			<key>label</key>
+			<string>Made with AI</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Dock: real light refraction while keeping the original full-width shape.
+Folders and folder icons: glass rim with refraction.
+Notifications and widgets: clear glass with refraction.
+Home screen icons: an optional glass tile behind each icon and optional refraction.
+Other blur surfaces: a light glass rim over the original blur.
+Control Center: experimental and off by default.</string>
+			<key>label</key>
+			<string>What it does</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Each glass surface is drawn by a shared Metal engine. It captures the screen at a low resolution and a low frame rate, and slows down automatically while the screen is static. A fragment shader builds a rounded-rectangle shape with a convex bezel, bends the sample position with Snell's law, can split the colour channels for chromatic dispersion, and adds a tint and a thin highlight. The stock material is faded out, and a lightweight glass layer stays underneath so there is never an empty hole. If Metal is unavailable or the shader fails to compile, a lightweight glass look is used automatically.</string>
+			<key>label</key>
+			<string>How it works</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>For a clean, clear glass look: set Original blur visibility to 0, keep Glass tint low (0.05 to 0.10) and raise Refraction strength a little.
+For more visible glass behind icons: raise Icon glass strength, or turn on Icon refraction.
+If the glass looks too white or too dark: change Glass Tone from Auto to Light or Dark.
+If the edges look too busy: lower Highlight intensity or Bezel.</string>
+			<key>label</key>
+			<string>Tips for the best look</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Real refraction needs a live copy of the screen, so it costs more than a plain blur. On older devices keep Lite Glass on, use a Background resolution of 0.25 to 0.5 and a Refresh rate of 8 to 12. Icon refraction draws one glass layer per icon and is the heaviest option, so try Icon glass base first. If scrolling between pages stutters, lower the resolution and the refresh rate, or turn Icon refraction off.</string>
+			<key>label</key>
+			<string>Performance and battery</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Something looks wrong? Turn off Real Liquid Glass (Metal refraction) to fall back to the lightweight look, or switch off a single surface under Where to apply. If a surface keeps a ghost image of itself, turn Metal refraction off for it and report it. If SpringBoard keeps respringing, boot into Safe Mode, remove the tweak and send the crash log to the developer. Control Center support is experimental: enable it only if you want to test it.</string>
+			<key>label</key>
+			<string>Troubleshooting</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Portrait orientation only.
+Uses private SpringBoard classes and APIs from iOS 12, so it is meant for iOS 12.x only.
+Heavy settings can drop frames on older devices, which is the trade-off of real-time refraction.
+Some icon themes draw their own background, which can look like a double layer. Lower Icon glass strength or turn Icon glass base off in that case.</string>
+			<key>label</key>
+			<string>Known limitations</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Developer: 4nn0y3dd
+Code and descriptions: Claude (AI assistant by Anthropic), directed by the developer
+Refraction technique: based on Mochy iOS (Mochy Music iOS port), licensed GPL-3.0
+Thanks to everyone who tested early builds and reported bugs.</string>
+			<key>label</key>
+			<string>Credits</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>LittleGlass 12 is free software released under the GNU General Public License v3.0. You may use, study, share and modify it, but if you redistribute it you must also share the source code under the same license and keep the credits. See the LICENSE and NOTICE files in the source repository for the full text.</string>
+			<key>label</key>
+			<string>License</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>This tweak is provided as is, without warranty of any kind. It hooks into SpringBoard and can cause visual glitches, higher battery use or respring loops on some setups. Use it at your own risk and keep a way to boot into Safe Mode. Thank you for trying LittleGlass 12!</string>
+			<key>label</key>
+			<string>Disclaimer</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>LittleGlass 12</string>
+</dict>
+</plist>

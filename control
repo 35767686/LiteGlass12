@@ -1,9 +1,27 @@
-Package: com.example.liquidglass
-Name: LiquidGlass
+Package: com.4nn0yy.littleglass12
+Name: LittleGlass 12
 Depends: mobilesubstrate, preferenceloader
-Version: 0.0.8
+Version: 0.9.1
 Architecture: iphoneos-arm
-Description: iOS 12 icin Liquid Glass (Metal isik kirilmasi + ayarlar paneli)
-Maintainer: you
-Author: you
+Description: Liquid Glass style refraction, clear glass icons and a full settings panel for iOS 12.
+ LittleGlass 12 brings the look of Liquid Glass to iOS 12. It replaces the
+ stock blurred materials with clear glass that bends the background behind it
+ (Metal-powered light refraction), and it can put a glass tile behind every
+ home screen icon, which pairs perfectly with glass icon themes.
+ .
+ Where it works: dock, folders, folder icons, notification banners, widgets,
+ and other blur surfaces. Control Center support is experimental and off by
+ default. Home screen icons get an optional glass base and optional refraction.
+ .
+ Everything is configurable in Settings > LittleGlass 12: refraction strength,
+ bezel thickness, chromatic dispersion, blur, tint, icon glass strength,
+ original blur visibility, capture resolution and refresh rate. Changes apply
+ instantly, no respring needed. Lite Glass mode keeps it fast on older devices.
+ .
+ Made with AI: the code and all descriptions were written by Claude, an AI
+ assistant by Anthropic, under the direction of the developer, 4nn0y3dd.
+ The refraction technique is based on Mochy iOS (GPL-3.0). This package is
+ released under GPL-3.0.
+Maintainer: 4nn0y3dd
+Author: 4nn0y3dd
 Section: Tweaks
