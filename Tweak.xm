@@ -143,22 +143,19 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     if (sibling) LGSetActive(host, YES);
 
     LGGlassView *g = objc_getAssociatedObject(host, kLGKey);
-    if (useMetal) {
-        if (g) g.hidden = YES;
-    } else {
-        if (!g) {
-            g = [[LGGlassView alloc] initWithFrame:fr];
-            objc_setAssociatedObject(host, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-        LGPlace(g, container, host, sibling);
-        g.hidden = NO;
-        g.flat = flat;
-        g.cornerRadius = r;
-        g.intensity = P.intensity;
-        // materyal gizliyken hafif zemin; ustunde ise sadece parlama
-        g.fill = sibling ? [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:P.tint * 0.8] : nil;
-        if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
+    if (!g) {
+        g = [[LGGlassView alloc] initWithFrame:fr];
+        objc_setAssociatedObject(host, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    LGPlace(g, container, host, sibling);
+    g.hidden = NO;
+    g.flat = flat;
+    g.cornerRadius = r;
+    g.intensity = P.intensity;
+    // Metal henuz cizilmediyse bile bos delik kalmasin: altta her zaman hafif cam zemin var
+    g.fill = sibling ? [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0)
+                                         alpha:(useMetal ? 0.06 : P.tint * 0.8)] : nil;
+    if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
 
     LGMetalGlassView *m = objc_getAssociatedObject(host, kLGMetalKey);
     if (useMetal) {
@@ -166,16 +163,16 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
             m = [[LGMetalGlassView alloc] initWithFrame:fr];
             objc_setAssociatedObject(host, kLGMetalKey, m, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        LGPlace(m, container, host, sibling);
+        LGPlace(m, container, g, sibling);   // cam zeminin hemen ustune
         m.hidden = NO;
         m.cornerRadius = r;
+        m.strength = 1.0;
         m.homeSurface = (kind == LGKindDock || kind == LGKindFolder);
         if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
     } else if (m) {
         m.hidden = YES;
     }
 }
-
 
 #pragma mark - Ikon arkasi cam
 
@@ -235,9 +232,9 @@ static void LGAttachIcon(UIView *iv) {
         g.hidden = NO;
         g.flat = NO;
         g.cornerRadius = r;
-        g.intensity = P.intensity;
-        // Metal de aciksa zemin rengini azalt (Metal zaten renk veriyor)
-        CGFloat a = wantMetal ? 0.04 : MAX(P.tint, 0.12);
+        g.intensity = P.intensity * (0.8 + P.iconStrength);
+        // Yogunluk kaydiricisi: zemin rengi ve kenarlik; Metal de aciksa zemin biraz azalir
+        CGFloat a = (wantMetal ? 0.5 : 1.0) * (0.06 + 0.30 * P.iconStrength);
         g.fill = [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:a];
         if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
     } else if (g) {
@@ -253,6 +250,7 @@ static void LGAttachIcon(UIView *iv) {
         LGPlaceBelow(m, iv, (wantTile && g) ? g : img);
         m.hidden = NO;
         m.cornerRadius = r;
+        m.strength = 2.2;   // kucuk ikonlarda kirilma daha belirgin
         m.homeSurface = YES;
         if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
     } else if (m) {

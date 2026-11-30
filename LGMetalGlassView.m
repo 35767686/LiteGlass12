@@ -20,6 +20,7 @@
         // Ekran yakalamada bu katmani gorme (kendi kendini yakalayip bozulmasin)
         @try { [l setValue:@(0x12) forKey:@"disableUpdateMask"]; } @catch (__unused NSException *e) {}
         _dirty = YES;
+        _strength = 1.0;
         _lastRect = CGRectNull;
     }
     return self;

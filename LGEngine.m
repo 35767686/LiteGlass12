@@ -86,11 +86,11 @@ static NSString *LGShaderSource(void) {
     @"  float2 L = normalize(float2(-0.55, -0.83));\n"
     @"  float edgeLine = 1.0 - smoothstep(0.0, 1.3, depth);\n"
     @"  float vert = 0.35 + 0.65 * abs(n.y);\n"
-    @"  float fres = edgeLine * vert * mix(0.32, 0.9, 1.0 - u.dark) * u.specular * 3.0;\n"
+    @"  float fres = edgeLine * vert * mix(0.32, 0.9, 1.0 - u.dark) * u.specular * 2.0;\n"
     @"  float wide = exp(-depth / max(bz * 0.45, 1.0));\n"
     @"  float g1 = pow(saturate(dot(n, L)), 2.2);\n"
     @"  float g2 = pow(saturate(dot(n, -L)), 2.8) * 0.65;\n"
-    @"  float glare = (g1 + g2) * wide * u.specular * (u.lite > 0.5 ? 0.35 : 1.0);\n"
+    @"  float glare = (g1 + g2) * wide * u.specular * 0.18;\n"
     @"  col += float3(fres + glare);\n"
     @"  col = clamp(col, 0.0, 1.0);\n"
     @"  return float4(col * cover, cover);\n"
@@ -300,14 +300,14 @@ static NSString *LGShaderSource(void) {
         u.radius = v.cornerRadius;
         u.dark = light ? 0 : 1;
         if (light) { u.tintR = 1; u.tintG = 1; u.tintB = 1; u.tintA = P.tint; }
-        else       { u.tintR = 0.04f; u.tintG = 0.04f; u.tintB = 0.06f; u.tintA = P.tint; }
+        else       { u.tintR = 0.12f; u.tintG = 0.12f; u.tintB = 0.14f; u.tintA = P.tint * 0.5f; }
         u.ior = 1.5f;
         u.bezel = P.bezel;
         u.dispersion = P.dispersion;
-        u.specular = (light ? 0.30f : 0.26f) * P.intensity;
+        u.specular = (light ? 0.30f : 0.26f) * P.intensity * v.strength;
         u.mip = MIN(MAX(P.blur, 0.0f), maxMip);
         u.saturation = 1.18f;
-        u.refraction = P.refraction;
+        u.refraction = P.refraction * v.strength;
         u.lite = P.lite ? 1 : 0;
 
         [enc setRenderPipelineState:_pipeline];

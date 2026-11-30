@@ -11,6 +11,7 @@ extern NSString *const LGPrefsChanged;
 @property (nonatomic, assign) BOOL controlCenter; // deneysel
 @property (nonatomic, assign) BOOL icons;         // ikonlarin arkasina cam zemin
 @property (nonatomic, assign) BOOL iconMetal;     // ikonlarda isik kirilmasi (agir)
+@property (nonatomic, assign) float iconStrength;  // ikon cam yogunlugu 0..1
 @property (nonatomic, assign) BOOL others;    // diger blur yuzeyler (sadece hafif cam)
 @property (nonatomic, assign) BOOL lite;
 @property (nonatomic, assign) float refraction;

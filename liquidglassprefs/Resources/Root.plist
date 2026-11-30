@@ -364,6 +364,32 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>İkon zeminin rengi ve kenarlık belirginliği. Yükseltince ikonlarda cam daha çok görünür.</string>
+			<key>label</key>
+			<string>İkon cam yoğunluğu</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.example.liquidglass/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.6</real>
+			<key>defaults</key>
+			<string>com.example.liquidglass</string>
+			<key>key</key>
+			<string>iconStrength</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>Düşük değer daha az pil ve işlemci kullanır.</string>
 			<key>label</key>
 			<string>Arka plan çözünürlüğü</string>

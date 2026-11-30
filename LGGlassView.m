@@ -67,11 +67,7 @@ static id LGW(CGFloat a, CGFloat k) {
         _hair.frame = CGRectMake(0, 0, w, 1);
         _rim.hidden = YES;
     } else {
-        // sadece cok ince, ust kenara yapisik hafif parlama
-        _spec.hidden = NO;
-        _spec.frame = CGRectMake(0, 0, w, MIN(h * 0.16, 14));
-        _spec.colors = @[LGW(0.10, k), LGW(0.0, k)];
-        _spec.locations = nil;
+        _spec.hidden = YES;   // gradyan/gloss yok, sadece kenarlik
         _hair.hidden = YES;
         _rim.colors = @[LGW(0.85, k), LGW(0.12, k), LGW(0.50, k)];
         _rim.hidden = NO;
