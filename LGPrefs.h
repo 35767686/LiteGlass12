@@ -17,6 +17,8 @@ extern NSString *const LGPrefsChanged;
 @property (nonatomic, assign) float blur;
 @property (nonatomic, assign) float fps;
 @property (nonatomic, assign) float intensity;
+@property (nonatomic, assign) float materialAlpha; // orijinal blur gorunurlugu (0 = tamamen seffaf cam)
+@property (nonatomic, assign) float tint;          // cam renk yogunlugu
 @property (nonatomic, assign) NSInteger tone;  // 0 otomatik, 1 acik, 2 koyu
 + (instancetype)shared;
 - (void)reload;

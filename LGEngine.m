@@ -299,8 +299,8 @@ static NSString *LGShaderSource(void) {
         u.screenX = screen.width; u.screenY = screen.height;
         u.radius = v.cornerRadius;
         u.dark = light ? 0 : 1;
-        if (light) { u.tintR = 1; u.tintG = 1; u.tintB = 1; u.tintA = 0.26f; }
-        else       { u.tintR = 0.04f; u.tintG = 0.04f; u.tintB = 0.06f; u.tintA = 0.26f; }
+        if (light) { u.tintR = 1; u.tintG = 1; u.tintB = 1; u.tintA = P.tint; }
+        else       { u.tintR = 0.04f; u.tintG = 0.04f; u.tintB = 0.06f; u.tintA = P.tint; }
         u.ior = 1.5f;
         u.bezel = P.bezel;
         u.dispersion = P.dispersion;

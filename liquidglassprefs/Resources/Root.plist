@@ -149,6 +149,58 @@
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>0 = tamamen şeffaf (net) cam. Arttırdıkça eski bulanık materyal geri gelir.</string>
+			<key>label</key>
+			<string>Orijinal blur görünürlüğü</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.example.liquidglass/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.example.liquidglass</string>
+			<key>key</key>
+			<string>materialAlpha</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Camın üzerindeki beyaz/koyu ton. Düşük değer daha şeffaf görünür.</string>
+			<key>label</key>
+			<string>Cam rengi yoğunluğu</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.example.liquidglass/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.08</real>
+			<key>defaults</key>
+			<string>com.example.liquidglass</string>
+			<key>key</key>
+			<string>tint</string>
+			<key>max</key>
+			<real>0.5</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>Kırılma gücü</string>
 		</dict>

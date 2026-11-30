@@ -1,7 +1,7 @@
 Package: com.example.liquidglass
 Name: LiquidGlass
 Depends: mobilesubstrate, preferenceloader
-Version: 0.0.3
+Version: 0.0.4
 Architecture: iphoneos-arm
 Description: iOS 12 icin Liquid Glass (Metal isik kirilmasi + ayarlar paneli)
 Maintainer: you

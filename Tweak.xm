@@ -9,7 +9,11 @@ typedef NS_ENUM(NSInteger, LGKind) { LGKindDock, LGKindFolder, LGKindBanner, LGK
 
 static const void *kLGKey = &kLGKey;
 static const void *kLGMetalKey = &kLGMetalKey;
+static const void *kLGReqAlpha = &kLGReqAlpha;   // sistemin istedigi alpha
+static const void *kLGActive = &kLGActive;       // bu materyalde cam aktif mi
 static NSHashTable *gHosts;
+
+#pragma mark - Yardimcilar
 
 static CGFloat LGRadius(UIView *v) {
     CGFloat r = v.layer.cornerRadius;
@@ -50,71 +54,114 @@ static BOOL LGKindEnabled(LGKind k) {
     }
 }
 
-static void LGHideAll(UIView *host) {
+// Materyalin alpha'sini sistemden bagimsiz tut: cam aktifken carpan uygula
+static CGFloat LGAdjustAlpha(UIView *v, CGFloat a) {
+    objc_setAssociatedObject(v, kLGReqAlpha, @(a), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if ([objc_getAssociatedObject(v, kLGActive) boolValue]) return a * [LGPrefs shared].materialAlpha;
+    return a;
+}
+
+static void LGSetActive(UIView *host, BOOL on) {
+    NSNumber *req = objc_getAssociatedObject(host, kLGReqAlpha);
+    if (!req) {
+        req = @(host.alpha);
+        objc_setAssociatedObject(host, kLGReqAlpha, req, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    objc_setAssociatedObject(host, kLGActive, @(on), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    CGFloat want = on ? req.doubleValue * [LGPrefs shared].materialAlpha : req.doubleValue;
+    if (fabs(host.alpha - want) > 0.001) host.alpha = req.doubleValue;   // setAlpha hook'u carpani uygular
+}
+
+static void LGHideAll(UIView *host, BOOL sibling) {
     UIView *o = objc_getAssociatedObject(host, kLGKey);
     UIView *m = objc_getAssociatedObject(host, kLGMetalKey);
     if (o) o.hidden = YES;
     if (m) m.hidden = YES;
+    if (sibling && [objc_getAssociatedObject(host, kLGActive) boolValue]) LGSetActive(host, NO);
 }
 
-static void LGAttach(UIView *host, UIView *container, BOOL underContent, LGKind kind) {
+// Cam view'ini dogru yere koy: kardes ise materyalin hemen ustune, degilse contentView'in en altina
+static void LGPlace(UIView *v, UIView *container, UIView *host, BOOL sibling) {
+    if (sibling) {
+        NSArray *subs = container.subviews;
+        NSUInteger hi = [subs indexOfObject:host];
+        BOOL ok = (v.superview == container && hi != NSNotFound && hi + 1 < subs.count && subs[hi + 1] == v);
+        if (!ok) [container insertSubview:v aboveSubview:host];
+    } else if (v.superview != container) {
+        [container insertSubview:v atIndex:0];
+    }
+}
+
+static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     LGPrefs *P = [LGPrefs shared];
+    BOOL sibling = (kind != LGKindOther);
     CGSize s = host.bounds.size;
     CGSize scr = [UIScreen mainScreen].bounds.size;
     BOOL tiny = (s.width < 24 || s.height < 24);
     BOOL huge = (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
 
-    if (!P.enabled || !LGKindEnabled(kind) || tiny || huge) { LGHideAll(host); return; }
+    if (!P.enabled || !LGKindEnabled(kind) || tiny || huge || (sibling && !host.superview)) {
+        LGHideAll(host, sibling);
+        return;
+    }
     if (!gHosts) gHosts = [NSHashTable weakObjectsHashTable];
     [gHosts addObject:host];
 
+    UIView *container = sibling ? host.superview : content;
+    CGRect fr = sibling ? host.frame : container.bounds;
     CGFloat r = LGRadius(host);
     BOOL flat = (r < 1);
-    // Gercek isik kirilmasi sadece koseleri yuvarlak yuzeylerde (dock tam genislik, hafif cam kalir)
+    // Gercek isik kirilmasi koseleri yuvarlak yuzeylerde (dock tam genislik: hafif cam)
     BOOL useMetal = P.metal && !flat && kind != LGKindOther && [LGEngine shared].available;
+
+    // Orijinal materyali gizle / seyrelt (sadece arka plan gorevi goren yuzeylerde)
+    if (sibling) LGSetActive(host, YES);
 
     LGGlassView *g = objc_getAssociatedObject(host, kLGKey);
     if (useMetal) {
         if (g) g.hidden = YES;
     } else {
         if (!g) {
-            g = [[LGGlassView alloc] initWithFrame:container.bounds];
+            g = [[LGGlassView alloc] initWithFrame:fr];
             objc_setAssociatedObject(host, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            if (underContent) [container insertSubview:g atIndex:0];
-            else [container addSubview:g];
         }
+        LGPlace(g, container, host, sibling);
         g.hidden = NO;
         g.flat = flat;
         g.cornerRadius = r;
         g.intensity = P.intensity;
-        if (!CGRectEqualToRect(g.frame, container.bounds)) g.frame = container.bounds;
-        if (!underContent && container.subviews.lastObject != g) [container bringSubviewToFront:g];
+        // materyal gizliyken hafif zemin; ustunde ise sadece parlama
+        g.fill = sibling ? [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:P.tint * 0.8] : nil;
+        if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
     }
 
     LGMetalGlassView *m = objc_getAssociatedObject(host, kLGMetalKey);
     if (useMetal) {
         if (!m) {
-            m = [[LGMetalGlassView alloc] initWithFrame:container.bounds];
+            m = [[LGMetalGlassView alloc] initWithFrame:fr];
             objc_setAssociatedObject(host, kLGMetalKey, m, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            if (underContent) [container insertSubview:m atIndex:0];
-            else [container addSubview:m];
         }
+        LGPlace(m, container, host, sibling);
         m.hidden = NO;
         m.cornerRadius = r;
         m.homeSurface = (kind == LGKindDock || kind == LGKindFolder);
-        if (!CGRectEqualToRect(m.frame, container.bounds)) m.frame = container.bounds;
-        if (!underContent && container.subviews.lastObject != m) [container bringSubviewToFront:m];
+        if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
     } else if (m) {
         m.hidden = YES;
     }
 }
+
+#pragma mark - Hook'lar
 
 // Bildirimler, widget'lar, Control Center, kilit ekrani
 %group MT
 %hook MTMaterialView
 - (void)layoutSubviews {
     %orig;
-    LGAttach((UIView *)self, (UIView *)self, NO, LGKindBanner);
+    LGAttach((UIView *)self, (UIView *)self, LGKindBanner);
+}
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
 }
 %end
 %end
@@ -126,7 +173,10 @@ static void LGAttach(UIView *host, UIView *container, BOOL underContent, LGKind 
     %orig;
     UIView *v = (UIView *)self;
     BOOL inDock = [v.superview isKindOfClass:NSClassFromString(@"SBDockView")];
-    LGAttach(v, v, NO, inDock ? LGKindDock : LGKindOther);
+    LGAttach(v, v, inDock ? LGKindDock : LGKindOther);
+}
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
 }
 %end
 %end
@@ -136,7 +186,10 @@ static void LGAttach(UIView *host, UIView *container, BOOL underContent, LGKind 
 %hook SBFolderBackgroundView
 - (void)layoutSubviews {
     %orig;
-    LGAttach((UIView *)self, (UIView *)self, NO, LGKindFolder);
+    LGAttach((UIView *)self, (UIView *)self, LGKindFolder);
+}
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
 }
 %end
 %end
@@ -146,19 +199,22 @@ static void LGAttach(UIView *host, UIView *container, BOOL underContent, LGKind 
 %hook SBFolderIconBackgroundView
 - (void)layoutSubviews {
     %orig;
-    LGAttach((UIView *)self, (UIView *)self, NO, LGKindFolder);
+    LGAttach((UIView *)self, (UIView *)self, LGKindFolder);
+}
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
 }
 %end
 %end
 
-// Diger tum blur'lar: sadece hafif cam
+// Diger tum blur'lar: orijinal kalir, ustune hafif cam
 %group VE
 %hook UIVisualEffectView
 - (void)layoutSubviews {
     %orig;
     if (![self.effect isKindOfClass:[UIBlurEffect class]]) return;
     if (LGParentIsGlassHost((UIView *)self)) return;
-    LGAttach((UIView *)self, self.contentView, YES, LGKindOther);
+    LGAttach((UIView *)self, self.contentView, LGKindOther);
 }
 %end
 %end

@@ -52,6 +52,8 @@ static void LGPrefsCallback(CFNotificationCenterRef c, void *o, CFStringRef n, c
     _blur       = LGFloat(@"blur", 0.0f);
     _fps        = LGFloat(@"fps", 10.0f);
     _intensity  = LGFloat(@"intensity", 1.0f);
+    _materialAlpha = LGFloat(@"materialAlpha", 0.0f);
+    _tint       = LGFloat(@"tint", 0.08f);
     _tone       = (NSInteger)LGFloat(@"tone", 0);
     dispatch_async(dispatch_get_main_queue(), ^{
         [[NSNotificationCenter defaultCenter] postNotificationName:LGPrefsChanged object:nil];
