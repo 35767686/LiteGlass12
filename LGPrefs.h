@@ -8,6 +8,7 @@ extern NSString *const LGPrefsChanged;
 @property (nonatomic, assign) BOOL dock;
 @property (nonatomic, assign) BOOL folders;
 @property (nonatomic, assign) BOOL banners;   // bildirim, widget, Control Center
+@property (nonatomic, assign) BOOL controlCenter; // deneysel
 @property (nonatomic, assign) BOOL others;    // diger blur yuzeyler (sadece hafif cam)
 @property (nonatomic, assign) BOOL lite;
 @property (nonatomic, assign) float refraction;

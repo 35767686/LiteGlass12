@@ -1,4 +1,4 @@
-LiquidGlass v0.0.4 - iOS 12
+LiquidGlass v0.0.5 - iOS 12
 
 - Gercek Liquid Glass (Metal isik kirilmasi) + hafif cam
 - Ayarlar uygulamasinda "LiquidGlass" bolumu (PreferenceLoader gerekir)

@@ -11,6 +11,7 @@ static const void *kLGKey = &kLGKey;
 static const void *kLGMetalKey = &kLGMetalKey;
 static const void *kLGReqAlpha = &kLGReqAlpha;   // sistemin istedigi alpha
 static const void *kLGActive = &kLGActive;       // bu materyalde cam aktif mi
+static const void *kLGInCC = &kLGInCC;           // Control Center icinde mi (onbellek)
 static NSHashTable *gHosts;
 
 #pragma mark - Yardimcilar
@@ -42,6 +43,28 @@ static BOOL LGParentIsGlassHost(UIView *v) {
         if ([names containsObject:NSStringFromClass([p class])]) return YES;
     }
     return NO;
+}
+
+
+// Control Center (CCUI...) icindeki materyaller: ayar kapaliysa dokunma
+static BOOL LGInControlCenter(UIView *host) {
+    NSNumber *c = objc_getAssociatedObject(host, kLGInCC);
+    if (c) return c.boolValue;
+    if (!host.window) return NO;   // henuz hiyerarside degil, sonra tekrar bak
+    BOOL found = NO;
+    UIView *p = host;
+    for (int i = 0; p && i < 12; i++, p = p.superview) {
+        if ([NSStringFromClass([p class]) hasPrefix:@"CCUI"]) { found = YES; break; }
+    }
+    // Control Center'in view controller'i uzerinden de kontrol et
+    if (!found) {
+        UIResponder *r = host;
+        for (int i = 0; r && i < 14; i++, r = [r nextResponder]) {
+            if ([NSStringFromClass([r class]) hasPrefix:@"CCUI"]) { found = YES; break; }
+        }
+    }
+    objc_setAssociatedObject(host, kLGInCC, @(found), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return found;
 }
 
 static BOOL LGKindEnabled(LGKind k) {
@@ -100,7 +123,8 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     BOOL tiny = (s.width < 24 || s.height < 24);
     BOOL huge = (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
 
-    if (!P.enabled || !LGKindEnabled(kind) || tiny || huge || (sibling && !host.superview)) {
+    BOOL ccOff = (!P.controlCenter && LGInControlCenter(host));
+    if (!P.enabled || !LGKindEnabled(kind) || tiny || huge || ccOff || (sibling && !host.superview)) {
         LGHideAll(host, sibling);
         return;
     }

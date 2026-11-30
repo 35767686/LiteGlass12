@@ -59,17 +59,17 @@ static id LGW(CGFloat a, CGFloat k) {
     self.layer.cornerRadius = r;
 
     if (_flat) {
-        _spec.frame = CGRectMake(0, 0, w, MIN(h * 0.6, 48));
-        _spec.colors = @[LGW(0.16, k), LGW(0.0, k)];
-        _spec.locations = nil;
+        _spec.hidden = YES;   // ust yari parlama (iOS 6 gloss) yok
         _hair.colors = @[LGW(0.0, k), LGW(0.55, k), LGW(0.0, k)];
         _hair.hidden = NO;
         _hair.frame = CGRectMake(0, 0, w, 1);
         _rim.hidden = YES;
     } else {
-        _spec.frame = CGRectMake(0, 0, w, h * 0.6);
-        _spec.colors = @[LGW(0.28, k), LGW(0.07, k), LGW(0.0, k)];
-        _spec.locations = @[@0, @0.5, @1];
+        // sadece cok ince, ust kenara yapisik hafif parlama
+        _spec.hidden = NO;
+        _spec.frame = CGRectMake(0, 0, w, MIN(h * 0.16, 14));
+        _spec.colors = @[LGW(0.10, k), LGW(0.0, k)];
+        _spec.locations = nil;
         _hair.hidden = YES;
         _rim.colors = @[LGW(0.85, k), LGW(0.12, k), LGW(0.50, k)];
         _rim.hidden = NO;

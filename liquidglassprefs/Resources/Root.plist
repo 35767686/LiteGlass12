@@ -130,7 +130,21 @@
 			<key>key</key>
 			<string>banners</string>
 			<key>label</key>
-			<string>Bildirim, widget ve Control Center</string>
+			<string>Bildirim ve widget'lar</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.example.liquidglass/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.example.liquidglass</string>
+			<key>key</key>
+			<string>controlCenter</string>
+			<key>label</key>
+			<string>Control Center (deneysel)</string>
 		</dict>
 		<dict>
 			<key>PostNotification</key>
