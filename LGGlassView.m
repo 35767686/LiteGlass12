@@ -13,6 +13,8 @@
         self.userInteractionEnabled = NO;
         self.backgroundColor = [UIColor clearColor];
         self.layer.masksToBounds = YES;
+        self.layer.shouldRasterize = YES;
+        self.layer.rasterizationScale = [UIScreen mainScreen].scale;
 
         _spec = [CAGradientLayer layer];
         _spec.startPoint = CGPointMake(0.5, 0);

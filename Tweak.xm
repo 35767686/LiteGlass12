@@ -12,6 +12,7 @@ static const void *kLGMetalKey = &kLGMetalKey;
 static const void *kLGReqAlpha = &kLGReqAlpha;   // sistemin istedigi alpha
 static const void *kLGActive = &kLGActive;       // bu materyalde cam aktif mi
 static const void *kLGInCC = &kLGInCC;           // Control Center icinde mi (onbellek)
+static const void *kLGIconImg = &kLGIconImg;     // ikon gorselinin view'i (onbellek)
 static NSHashTable *gHosts;
 
 #pragma mark - Yardimcilar
@@ -175,6 +176,90 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     }
 }
 
+
+#pragma mark - Ikon arkasi cam
+
+static void LGHideIcon(UIView *iv) {
+    UIView *o = objc_getAssociatedObject(iv, kLGKey);
+    UIView *m = objc_getAssociatedObject(iv, kLGMetalKey);
+    if (o) o.hidden = YES;
+    if (m) m.hidden = YES;
+}
+
+static UIView *LGIconImageView(UIView *iv) {
+    for (NSString *k in @[@"_iconImageView", @"iconImageView"]) {
+        @try {
+            id v = [iv valueForKey:k];
+            if ([v isKindOfClass:[UIView class]]) return v;
+        } @catch (__unused NSException *e) {}
+    }
+    return nil;
+}
+
+// Cam view'ini ikon gorselinin hemen ALTINA koy
+static void LGPlaceBelow(UIView *v, UIView *container, UIView *img) {
+    NSArray *subs = container.subviews;
+    NSUInteger hi = [subs indexOfObject:img];
+    BOOL ok = (v.superview == container && hi != NSNotFound && hi >= 1 && subs[hi - 1] == v);
+    if (!ok) [container insertSubview:v belowSubview:img];
+}
+
+static void LGAttachIcon(UIView *iv) {
+    LGPrefs *P = [LGPrefs shared];
+    BOOL wantTile = P.icons;                                                    // cam zemin
+    BOOL wantMetal = P.metal && P.iconMetal && [LGEngine shared].available;     // isik kirilmasi
+    if (!P.enabled || (!wantTile && !wantMetal)) { LGHideIcon(iv); return; }
+    Class folderCls = NSClassFromString(@"SBFolderIconView");
+    if (folderCls && [iv isKindOfClass:folderCls]) { LGHideIcon(iv); return; }   // klasorun kendi camı var
+
+    UIView *img = objc_getAssociatedObject(iv, kLGIconImg);
+    if (!img || img.superview != iv) {
+        img = LGIconImageView(iv);
+        objc_setAssociatedObject(iv, kLGIconImg, img, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (!img || img.superview != iv || img.bounds.size.width < 20) { LGHideIcon(iv); return; }
+    if (!gHosts) gHosts = [NSHashTable weakObjectsHashTable];
+    [gHosts addObject:iv];
+
+    CGRect fr = img.frame;
+    CGFloat r = MIN(fr.size.width, fr.size.height) * 0.2237;   // iOS ikon kose yaricapi
+
+    // Siralama (alttan uste): Metal kirilma, cam zemin, ikon gorseli
+    LGGlassView *g = objc_getAssociatedObject(iv, kLGKey);
+    if (wantTile) {
+        if (!g) {
+            g = [[LGGlassView alloc] initWithFrame:fr];
+            objc_setAssociatedObject(iv, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        LGPlaceBelow(g, iv, img);
+        g.hidden = NO;
+        g.flat = NO;
+        g.cornerRadius = r;
+        g.intensity = P.intensity;
+        // Metal de aciksa zemin rengini azalt (Metal zaten renk veriyor)
+        CGFloat a = wantMetal ? 0.04 : MAX(P.tint, 0.12);
+        g.fill = [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:a];
+        if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
+    } else if (g) {
+        g.hidden = YES;
+    }
+
+    LGMetalGlassView *m = objc_getAssociatedObject(iv, kLGMetalKey);
+    if (wantMetal) {
+        if (!m) {
+            m = [[LGMetalGlassView alloc] initWithFrame:fr];
+            objc_setAssociatedObject(iv, kLGMetalKey, m, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        LGPlaceBelow(m, iv, (wantTile && g) ? g : img);
+        m.hidden = NO;
+        m.cornerRadius = r;
+        m.homeSurface = YES;
+        if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
+    } else if (m) {
+        m.hidden = YES;
+    }
+}
+
 #pragma mark - Hook'lar
 
 // Bildirimler, widget'lar, Control Center, kilit ekrani
@@ -243,6 +328,17 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
 %end
 %end
 
+
+// Ana ekran ikonlari: ikon gorselinin arkasina cam zemin
+%group IC
+%hook SBIconView
+- (void)layoutSubviews {
+    %orig;
+    LGAttachIcon((UIView *)self);
+}
+%end
+%end
+
 %ctor {
     @autoreleasepool {
         gHosts = [NSHashTable weakObjectsHashTable];
@@ -256,6 +352,7 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
         if (objc_getClass("SBWallpaperEffectView")) %init(WP);
         if (objc_getClass("SBFolderBackgroundView")) %init(FB);
         if (objc_getClass("SBFolderIconBackgroundView")) %init(FI);
+        if (objc_getClass("SBIconView")) %init(IC);
         %init(VE);
     }
 }
