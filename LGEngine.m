@@ -114,6 +114,7 @@ static NSString *LGShaderSource(void) {
     int _idle;
     float _avgLum;
     CFTypeRef (*_screenFn)(void);
+    BOOL _inApp;
 }
 
 + (instancetype)shared {
@@ -131,7 +132,8 @@ static NSString *LGShaderSource(void) {
         _device = MTLCreateSystemDefaultDevice();
         // Ekran goruntusu: UIKit'in ozel fonksiyonu
         _screenFn = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage");
-        if (_device && _screenFn) {
+        _inApp = ![[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"];
+        if (_device && (_screenFn || _inApp)) {
             _queue = [_device newCommandQueue];
             [self buildPipeline];
         } else {
@@ -323,14 +325,37 @@ static NSString *LGShaderSource(void) {
 
 #pragma mark - Ekran yakalama
 
-- (BOOL)capture:(LGPrefs *)P {
-    if (!_screenFn) return NO;
-    UIImage *img = nil;
-    CFTypeRef ref = _screenFn();
-    if (ref) img = CFBridgingRelease(ref);
-    CGImageRef cg = img.CGImage;
-    if (!cg) return NO;
+// Uygulama icinde: pencereleri kendimiz ciz (cam view'leri gizleyerek, titremesiz)
+- (void)renderWindowsW:(int)w H:(int)h screen:(CGSize)screen {
+    NSArray<LGMetalGlassView *> *glass = _views.allObjects;
+    for (LGMetalGlassView *v in glass) v.layer.hidden = YES;
 
+    CGContextSaveGState(_ctx);
+    CGContextSetRGBFillColor(_ctx, 0.5, 0.5, 0.5, 1);
+    CGContextFillRect(_ctx, CGRectMake(0, 0, w, h));
+    CGContextTranslateCTM(_ctx, 0, h);
+    CGContextScaleCTM(_ctx, (CGFloat)w / MAX(screen.width, 1), -(CGFloat)h / MAX(screen.height, 1));
+
+    NSArray *wins = [[UIApplication sharedApplication].windows sortedArrayUsingComparator:
+        ^NSComparisonResult(UIWindow *a, UIWindow *b) {
+            if (a.windowLevel < b.windowLevel) return NSOrderedAscending;
+            if (a.windowLevel > b.windowLevel) return NSOrderedDescending;
+            return NSOrderedSame;
+        }];
+    Class skip = NSClassFromString(@"H26Window_tab");   // Liquid Tab'in kendi penceresi
+    for (UIWindow *win in wins) {
+        if (win.hidden || win.alpha < 0.01) continue;
+        if (skip && [win isKindOfClass:skip]) continue;
+        CGContextSaveGState(_ctx);
+        CGContextTranslateCTM(_ctx, win.frame.origin.x, win.frame.origin.y);
+        [win.layer renderInContext:_ctx];
+        CGContextRestoreGState(_ctx);
+    }
+    CGContextRestoreGState(_ctx);
+    for (LGMetalGlassView *v in glass) v.layer.hidden = NO;
+}
+
+- (BOOL)capture:(LGPrefs *)P {
     CGSize screen = [UIScreen mainScreen].bounds.size;
     float res = MIN(MAX(P.resolution, 0.25f), 1.0f);
     int w = MAX((int)lround(screen.width * res), 8);
@@ -338,8 +363,18 @@ static NSString *LGShaderSource(void) {
     if (w != _bw || h != _bh || !_ctx || _textures.count != 2) [self rebuildW:w H:h];
     if (!_ctx || _textures.count != 2) return NO;
 
-    CGContextSetInterpolationQuality(_ctx, kCGInterpolationLow);
-    CGContextDrawImage(_ctx, CGRectMake(0, 0, w, h), cg);
+    if (_inApp) {
+        [self renderWindowsW:w H:h screen:screen];
+    } else {
+        if (!_screenFn) return NO;
+        UIImage *img = nil;
+        CFTypeRef ref = _screenFn();
+        if (ref) img = CFBridgingRelease(ref);
+        CGImageRef cg = img.CGImage;
+        if (!cg) return NO;
+        CGContextSetInterpolationQuality(_ctx, kCGInterpolationLow);
+        CGContextDrawImage(_ctx, CGRectMake(0, 0, w, h), cg);
+    }
 
     // Seyrek ornekleme: degisim var mi + ortalama parlaklik (otomatik acik/koyu ton icin)
     int count = w * h;

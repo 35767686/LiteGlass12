@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <dlfcn.h>
+#import <mach-o/dyld.h>
 #import "LGGlassView.h"
 #import "LGMetalGlassView.h"
 #import "LGEngine.h"
@@ -259,6 +261,71 @@ static void LGAttachIcon(UIView *iv) {
     }
 }
 
+
+#pragma mark - Liquid Tab entegrasyonu (uygulamalar)
+
+// Liquid Tab (PucPucPuc) tab bar'in blur'unu LittleGlass 12 camiyla degistir.
+// Liquid Tab'in dosyalarina dokunmaz, sadece calisirken view'larini kullanir.
+static void LGAttachTab(UIView *host, BOOL isBar) {
+    LGPrefs *P = [LGPrefs shared];
+    UIView *blur = nil;
+    @try {
+        id b = [host valueForKey:@"blur"];
+        if ([b isKindOfClass:[UIView class]]) blur = b;
+    } @catch (__unused NSException *e) {}
+
+    LGGlassView *g = objc_getAssociatedObject(host, kLGKey);
+    LGMetalGlassView *m = objc_getAssociatedObject(host, kLGMetalKey);
+    CGRect fr = host.bounds;
+    BOOL on = blur && P.enabled && (isBar ? P.tabBar : P.tabLens) && fr.size.width > 8 && fr.size.height > 8;
+
+    if (!on) {
+        if (blur && [objc_getAssociatedObject(host, kLGActive) boolValue]) blur.hidden = NO;   // orijinali geri getir
+        objc_setAssociatedObject(host, kLGActive, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (g) g.hidden = YES;
+        if (m) m.hidden = YES;
+        return;
+    }
+    objc_setAssociatedObject(host, kLGActive, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!gHosts) gHosts = [NSHashTable weakObjectsHashTable];
+    [gHosts addObject:host];
+
+    blur.hidden = YES;   // eski blur gizli
+    CGFloat r = host.layer.cornerRadius;
+    if (r < 1) r = blur.layer.cornerRadius;
+    if (r < 1) r = MIN(fr.size.width, fr.size.height) / 2.0;
+    BOOL useMetal = P.metal && [LGEngine shared].available;
+    UIView *anchor = (blur.superview == host) ? blur : nil;
+
+    if (!g) {
+        g = [[LGGlassView alloc] initWithFrame:fr];
+        objc_setAssociatedObject(host, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (anchor) LGPlace(g, host, anchor, YES);
+    else if (g.superview != host) [host insertSubview:g atIndex:0];
+    g.hidden = NO;
+    g.flat = NO;
+    g.cornerRadius = r;
+    g.intensity = P.intensity;
+    g.fill = [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:(useMetal ? 0.06 : MAX(P.tint, 0.10))];
+    if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
+
+    if (useMetal) {
+        if (!m) {
+            m = [[LGMetalGlassView alloc] initWithFrame:fr];
+            objc_setAssociatedObject(host, kLGMetalKey, m, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        if (g.superview == host) LGPlace(m, host, g, YES);
+        m.hidden = NO;
+        m.cornerRadius = r;
+        m.strength = isBar ? 1.2 : 2.0;   // lens daha belirgin kirilir
+        m.homeSurface = NO;
+        if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
+    } else if (m) {
+        m.hidden = YES;
+    }
+}
+
 #pragma mark - Hook'lar
 
 // Bildirimler, widget'lar, Control Center, kilit ekrani
@@ -338,8 +405,46 @@ static void LGAttachIcon(UIView *iv) {
 %end
 %end
 
+
+// Liquid Tab: tab bar arka plani ve secili oge lensi
+%group TB
+%hook W12TabBack_tab
+- (void)layoutSubviews {
+    %orig;
+    LGAttachTab((UIView *)self, YES);
+}
+- (void)applyTint {
+    %orig;
+    LGAttachTab((UIView *)self, YES);
+}
+%end
+%hook W12TabLens_tab
+- (void)layoutSubviews {
+    %orig;
+    LGAttachTab((UIView *)self, NO);
+}
+%end
+%end
+
+static BOOL gTabInited = NO;
+static void LGInitTab(void) {
+    if (gTabInited) return;
+    if (!objc_getClass("W12TabBack_tab")) return;
+    gTabInited = YES;
+    %init(TB);
+}
+
+// Liquid Tab'in dylib'i bizden sonra yuklenebilir; yuklenince baglan
+static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
+    Dl_info info;
+    if (dladdr(mh, &info) && info.dli_fname && strcasestr(info.dli_fname, "liquidtab")) {
+        dispatch_async(dispatch_get_main_queue(), ^{ LGInitTab(); });
+    }
+}
+
 %ctor {
     @autoreleasepool {
+        BOOL isSB = [[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"];
         gHosts = [NSHashTable weakObjectsHashTable];
         [LGPrefs shared];
         [[NSNotificationCenter defaultCenter] addObserverForName:LGPrefsChanged object:nil
@@ -347,11 +452,16 @@ static void LGAttachIcon(UIView *iv) {
                 for (UIView *h in gHosts.allObjects) [h setNeedsLayout];
                 if ([LGPrefs shared].metal) [[LGEngine shared] refresh];
             }];
-        if (objc_getClass("MTMaterialView")) %init(MT);
-        if (objc_getClass("SBWallpaperEffectView")) %init(WP);
-        if (objc_getClass("SBFolderBackgroundView")) %init(FB);
-        if (objc_getClass("SBFolderIconBackgroundView")) %init(FI);
-        if (objc_getClass("SBIconView")) %init(IC);
-        %init(VE);
+        if (isSB) {
+            if (objc_getClass("MTMaterialView")) %init(MT);
+            if (objc_getClass("SBWallpaperEffectView")) %init(WP);
+            if (objc_getClass("SBFolderBackgroundView")) %init(FB);
+            if (objc_getClass("SBFolderIconBackgroundView")) %init(FI);
+            if (objc_getClass("SBIconView")) %init(IC);
+            %init(VE);
+        } else {
+            // Uygulama surecleri: sadece Liquid Tab entegrasyonu
+            _dyld_register_func_for_add_image(LGImageAdded);
+        }
     }
 }

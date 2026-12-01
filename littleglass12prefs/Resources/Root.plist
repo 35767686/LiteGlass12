@@ -214,6 +214,42 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>Optional add-on for the Liquid Tab tweak by PucPucPuc (not affiliated). It replaces Liquid Tab's frosted blur with LittleGlass 12 glass in every app, using the same refraction engine. Liquid Tab itself is not modified. Fully quit an app and reopen it to apply. Apps excluded in Liquid Tab stay excluded.</string>
+			<key>label</key>
+			<string>Liquid Tab integration (apps)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>tabBar</string>
+			<key>label</key>
+			<string>Tab bar glass</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>tabLens</string>
+			<key>label</key>
+			<string>Selection lens glass</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>Tile tint and rim visibility. Raise it for more visible glass behind icons.</string>
 			<key>label</key>
 			<string>Icon glass strength</string>

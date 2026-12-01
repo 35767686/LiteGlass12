@@ -45,6 +45,8 @@ static void LGPrefsCallback(CFNotificationCenterRef c, void *o, CFStringRef n, c
     _folders    = LGBool(@"folders", YES);
     _banners    = LGBool(@"banners", YES);
     _controlCenter = LGBool(@"controlCenter", NO);
+    _tabBar     = LGBool(@"tabBar", YES);
+    _tabLens    = LGBool(@"tabLens", YES);
     _icons      = LGBool(@"icons", YES);
     _iconMetal  = LGBool(@"iconMetal", NO);
     _iconStrength = LGFloat(@"iconStrength", 0.6f);

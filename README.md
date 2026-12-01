@@ -6,7 +6,7 @@
 |---|---|
 | **Developer** | 4nn0y3dd |
 | **Bundle ID** | `com.4nn0yy.littleglass12` |
-| **Version** | 0.9.1 |
+| **Version** | 0.9.2 |
 | **Requires** | iOS 12, arm64, a jailbreak with Substrate/Substitute, PreferenceLoader |
 | **License** | GPL-3.0 |
 
@@ -57,6 +57,17 @@ Changes apply instantly, no respring needed.
 | Highlight intensity | Strength of the rim and highlights |
 | Background resolution | Resolution of the captured background (lower = faster) |
 | Refresh rate (FPS) | How often the background is captured |
+
+## Optional: Liquid Tab integration
+
+If you also use the **Liquid Tab** tweak (by PucPucPuc, not affiliated), LittleGlass 12 can replace Liquid Tab's frosted blur with its own glass in every app:
+
+- **Tab bar glass** replaces the blur behind the floating tab bar.
+- **Selection lens glass** replaces the blur inside the lens over the selected item.
+
+How it works: LittleGlass 12 loads into app processes, waits for Liquid Tab to load, and then hides Liquid Tab's `blur` view and draws its own glass in its place. Liquid Tab's files are **not modified or redistributed**. Apps you excluded in Liquid Tab stay excluded. Inside apps the background is captured by rendering the app's own windows, so video, web view and Metal/OpenGL content will not appear in the refraction.
+
+This depends on Liquid Tab's internal class names (`W12TabBack_tab`, `W12TabLens_tab`), so a future Liquid Tab update may break it. Turn the two switches off at any time to get Liquid Tab's original look back. Fully quit and reopen an app after changing them.
 
 ## How it works
 
