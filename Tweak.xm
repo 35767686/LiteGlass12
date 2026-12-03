@@ -326,6 +326,68 @@ static void LGAttachTab(UIView *host, BOOL isBar) {
     }
 }
 
+
+#pragma mark - Kilit ekrani sifre tuslari
+
+// Yuvarlak sifre tuslarinin arkasina cam koy. Tusun kendi dairesi ve rakam etiketi
+// oldugu gibi kalir (basma geri bildirimi bozulmaz), cam bunlarin ALTINA gelir.
+static void LGAttachKey(UIView *btn) {
+    LGPrefs *P = [LGPrefs shared];
+    LGGlassView *g = objc_getAssociatedObject(btn, kLGKey);
+    LGMetalGlassView *m = objc_getAssociatedObject(btn, kLGMetalKey);
+    CGSize s = btn.bounds.size;
+
+    if (!P.enabled || !P.passcode || s.width < 24 || s.height < 24) {
+        if (g) g.hidden = YES;
+        if (m) m.hidden = YES;
+        return;
+    }
+    if (!gHosts) gHosts = [NSHashTable weakObjectsHashTable];
+    [gHosts addObject:btn];
+
+    CGRect fr;
+    UIView *circle = nil;
+    @try {
+        id c = [btn valueForKey:@"_circleView"];
+        if ([c isKindOfClass:[UIView class]]) circle = c;
+    } @catch (__unused NSException *e) {}
+    if (circle && circle.superview == btn && circle.bounds.size.width > 24) {
+        fr = circle.frame;
+    } else {
+        CGFloat d = MIN(s.width, s.height);
+        fr = CGRectMake((s.width - d) / 2.0, (s.height - d) / 2.0, d, d);
+    }
+    CGFloat r = MIN(fr.size.width, fr.size.height) / 2.0;   // tam daire
+    BOOL useMetal = P.metal && [LGEngine shared].available;
+
+    if (!g) {
+        g = [[LGGlassView alloc] initWithFrame:fr];
+        objc_setAssociatedObject(btn, kLGKey, g, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (g.superview != btn) [btn insertSubview:g atIndex:0];
+    g.hidden = NO;
+    g.flat = NO;
+    g.cornerRadius = r;
+    g.intensity = P.intensity;
+    g.fill = [UIColor colorWithWhite:(P.tone == 2 ? 0.0 : 1.0) alpha:(useMetal ? 0.04 : 0.10)];
+    if (!CGRectEqualToRect(g.frame, fr)) g.frame = fr;
+
+    if (useMetal) {
+        if (!m) {
+            m = [[LGMetalGlassView alloc] initWithFrame:fr];
+            objc_setAssociatedObject(btn, kLGMetalKey, m, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        LGPlace(m, btn, g, YES);
+        m.hidden = NO;
+        m.cornerRadius = r;
+        m.strength = 1.8;
+        m.homeSurface = NO;   // kilit ekraninda uygulama on planda sayilsa da ciz
+        if (!CGRectEqualToRect(m.frame, fr)) m.frame = fr;
+    } else if (m) {
+        m.hidden = YES;
+    }
+}
+
 #pragma mark - Hook'lar
 
 // Bildirimler, widget'lar, Control Center, kilit ekrani
@@ -442,6 +504,41 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
     }
 }
 
+
+// Kilit ekrani sifre tuslari (iki olasi sinif adi; hangisi varsa)
+%group PC1
+%hook TPNumberPadButton
+- (void)layoutSubviews {
+    %orig;
+    LGAttachKey((UIView *)self);
+}
+%end
+%end
+
+%group PC2
+%hook SBUIPasscodeNumberPadButton
+- (void)layoutSubviews {
+    %orig;
+    LGAttachKey((UIView *)self);
+}
+%end
+%end
+
+static BOOL gPC1 = NO, gPC2 = NO;
+static void LGInitPasscode(void) {
+    if (!gPC1 && objc_getClass("TPNumberPadButton")) { gPC1 = YES; %init(PC1); }
+    if (!gPC2 && objc_getClass("SBUIPasscodeNumberPadButton")) { gPC2 = YES; %init(PC2); }
+}
+
+// Bu sinifli framework'ler gec yuklenebilir; yuklenince baglan
+static void LGImageAddedSB(const struct mach_header *mh, intptr_t slide) {
+    Dl_info info;
+    if (dladdr(mh, &info) && info.dli_fname &&
+        (strcasestr(info.dli_fname, "TelephonyUI") || strcasestr(info.dli_fname, "SpringBoardUIServices"))) {
+        dispatch_async(dispatch_get_main_queue(), ^{ LGInitPasscode(); });
+    }
+}
+
 %ctor {
     @autoreleasepool {
         BOOL isSB = [[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"];
@@ -459,6 +556,8 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
             if (objc_getClass("SBFolderIconBackgroundView")) %init(FI);
             if (objc_getClass("SBIconView")) %init(IC);
             %init(VE);
+            LGInitPasscode();
+            _dyld_register_func_for_add_image(LGImageAddedSB);
         } else {
             // Uygulama surecleri: sadece Liquid Tab entegrasyonu
             _dyld_register_func_for_add_image(LGImageAdded);

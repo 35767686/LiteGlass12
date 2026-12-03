@@ -1,7 +1,7 @@
 Package: com.4nn0yy.littleglass12
 Name: LittleGlass 12
 Depends: mobilesubstrate, preferenceloader
-Version: 0.9.2
+Version: 0.9.3
 Architecture: iphoneos-arm
 Description: Liquid Glass style refraction, clear glass icons and a full settings panel for iOS 12.
  LittleGlass 12 brings the look of Liquid Glass to iOS 12. It replaces the
@@ -10,6 +10,7 @@ Description: Liquid Glass style refraction, clear glass icons and a full setting
  home screen icon, which pairs perfectly with glass icon themes.
  .
  Where it works: dock, folders, folder icons, notification banners, widgets,
+ lock screen passcode keypad,
  and other blur surfaces. Control Center support is experimental and off by
  default. Home screen icons get an optional glass base and optional refraction.
  .

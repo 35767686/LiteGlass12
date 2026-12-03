@@ -6,7 +6,7 @@
 |---|---|
 | **Developer** | 4nn0y3dd |
 | **Bundle ID** | `com.4nn0yy.littleglass12` |
-| **Version** | 0.9.2 |
+| **Version** | 0.9.3 |
 | **Requires** | iOS 12, arm64, a jailbreak with Substrate/Substitute, PreferenceLoader |
 | **License** | GPL-3.0 |
 
@@ -30,6 +30,7 @@ iOS 26 introduced *Liquid Glass*: transparent, lens-like surfaces that bend the 
 | Dock | Real refraction, keeps the original full-width shape |
 | Folders and folder icons | Refraction + glass rim |
 | Notification banners and widgets | Refraction + glass rim |
+| Lock screen passcode keypad | A glass disc behind every number button |
 | Home screen icons | Optional glass base and optional refraction behind each icon |
 | Other blur surfaces (alerts, etc.) | Light glass rim over the original blur |
 | Control Center | Experimental, **off by default** |
@@ -44,7 +45,7 @@ Changes apply instantly, no respring needed.
 | Real Liquid Glass (Metal refraction) | Turns the refraction engine on or off. When off, a lightweight glass look is used |
 | Lite Glass (faster) | Cheaper shader, recommended for older devices |
 | Glass Tone | Auto, Light or Dark tint |
-| Dock / Dock refraction / Folders / Notifications & widgets / Control Center / Other | Choose exactly where the glass is applied |
+| Dock / Dock refraction / Folders / Notifications & widgets / Control Center / Lock screen passcode keypad / Other | Choose exactly where the glass is applied |
 | Icon glass base | Clear glass tile behind each home screen icon |
 | Icon refraction (Metal, heavy) | Refracts the background through each icon tile |
 | Icon glass strength | Tile tint and rim visibility |

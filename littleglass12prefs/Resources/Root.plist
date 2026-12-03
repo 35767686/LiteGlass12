@@ -170,6 +170,20 @@
 			<key>defaults</key>
 			<string>com.4nn0yy.littleglass12</string>
 			<key>key</key>
+			<string>passcode</string>
+			<key>label</key>
+			<string>Lock screen passcode keypad</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
 			<string>others</string>
 			<key>label</key>
 			<string>Other blur surfaces</string>
@@ -531,6 +545,7 @@ Folders and folder icons: glass rim with refraction.
 Notifications and widgets: clear glass with refraction.
 Home screen icons: an optional glass tile behind each icon and optional refraction.
 Other blur surfaces: a light glass rim over the original blur.
+Lock screen passcode keypad: a glass disc behind every number button.
 Control Center: experimental and off by default.</string>
 			<key>label</key>
 			<string>What it does</string>
