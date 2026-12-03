@@ -13,6 +13,7 @@ static const void *kLGKey = &kLGKey;
 static const void *kLGMetalKey = &kLGMetalKey;
 static const void *kLGReqAlpha = &kLGReqAlpha;   // sistemin istedigi alpha
 static const void *kLGActive = &kLGActive;       // bu materyalde cam aktif mi
+static const void *kLGFactor = &kLGFactor;       // ozel alpha carpani (sifre ekrani blur'u)
 static const void *kLGInCC = &kLGInCC;           // Control Center icinde mi (onbellek)
 static const void *kLGIconImg = &kLGIconImg;     // ikon gorselinin view'i (onbellek)
 static NSHashTable *gHosts;
@@ -83,7 +84,10 @@ static BOOL LGKindEnabled(LGKind k) {
 // Materyalin alpha'sini sistemden bagimsiz tut: cam aktifken carpan uygula
 static CGFloat LGAdjustAlpha(UIView *v, CGFloat a) {
     objc_setAssociatedObject(v, kLGReqAlpha, @(a), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if ([objc_getAssociatedObject(v, kLGActive) boolValue]) return a * [LGPrefs shared].materialAlpha;
+    if ([objc_getAssociatedObject(v, kLGActive) boolValue]) {
+        NSNumber *f = objc_getAssociatedObject(v, kLGFactor);
+        return a * (f ? f.doubleValue : [LGPrefs shared].materialAlpha);
+    }
     return a;
 }
 
@@ -118,6 +122,54 @@ static void LGPlace(UIView *v, UIView *container, UIView *host, BOOL sibling) {
     }
 }
 
+
+#pragma mark - Kilit ekrani sifre arka plan blur'u
+
+static NSHashTable *gHugeHosts;       // tam ekran blur yuzeyleri
+static __weak UIView *gLastKey;       // en son gorulen sifre tusu
+static BOOL gPasscodeUp = NO;
+
+static void LGSetFactor(UIView *host, BOOL on, CGFloat factor) {
+    NSNumber *req = objc_getAssociatedObject(host, kLGReqAlpha);
+    if (!req) {
+        req = @(host.alpha);
+        objc_setAssociatedObject(host, kLGReqAlpha, req, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    objc_setAssociatedObject(host, kLGActive, @(on), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(host, kLGFactor, on ? @(factor) : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    CGFloat want = on ? req.doubleValue * factor : req.doubleValue;
+    if (fabs(host.alpha - want) > 0.001) host.alpha = req.doubleValue;   // setAlpha hook'u carpani uygular
+}
+
+static void LGApplyPasscodeBlur(void) {
+    LGPrefs *P = [LGPrefs shared];
+    BOOL on = gPasscodeUp && P.enabled && P.passcode && P.passcodeBlur < 0.999f;
+    UIView *key = gLastKey;
+    for (UIView *h in gHugeHosts.allObjects) {
+        BOOL skip = (key && [key isDescendantOfView:h]);   // tuslari icinde tasiyan view'a dokunma
+        LGSetFactor(h, on && !skip, P.passcodeBlur);
+    }
+}
+
+static void LGPasscodeSet(BOOL up) {
+    if (gPasscodeUp == up) return;
+    gPasscodeUp = up;
+    LGApplyPasscodeBlur();
+}
+
+static void LGRegisterHuge(UIView *host) {
+    if (!gHugeHosts) gHugeHosts = [NSHashTable weakObjectsHashTable];
+    if (![gHugeHosts containsObject:host]) {
+        [gHugeHosts addObject:host];
+        if (gPasscodeUp) LGApplyPasscodeBlur();
+    }
+}
+
+static BOOL LGIsHuge(UIView *v) {
+    CGSize s = v.bounds.size, scr = [UIScreen mainScreen].bounds.size;
+    return (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
+}
+
 static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     LGPrefs *P = [LGPrefs shared];
     BOOL sibling = (kind != LGKindOther);
@@ -126,6 +178,7 @@ static void LGAttach(UIView *host, UIView *content, LGKind kind) {
     BOOL tiny = (s.width < 24 || s.height < 24);
     BOOL huge = (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
 
+    if (huge) LGRegisterHuge(host);
     BOOL ccOff = (!P.controlCenter && LGInControlCenter(host));
     if (!P.enabled || !LGKindEnabled(kind) || tiny || huge || ccOff || (sibling && !host.superview)) {
         LGHideAll(host, sibling);
@@ -331,8 +384,25 @@ static void LGAttachTab(UIView *host, BOOL isBar) {
 
 // Yuvarlak sifre tuslarinin arkasina cam koy. Tusun kendi dairesi ve rakam etiketi
 // oldugu gibi kalir (basma geri bildirimi bozulmaz), cam bunlarin ALTINA gelir.
+static void LGKeyWindowChanged(UIView *btn) {
+    if (btn.window) { gLastKey = btn; LGPasscodeSet(YES); }
+    else LGPasscodeSet(NO);
+}
+
+// Bir kapsayicinin icindeki tum sifre tuslarina cam ekle (alt siniflar dahil)
+static void LGAttachKey(UIView *btn);
+static void LGAttachKeysIn(UIView *c, int depth) {
+    Class bc = NSClassFromString(@"TPNumberPadButton");
+    Class sc = NSClassFromString(@"SBUIPasscodeNumberPadButton");
+    for (UIView *v in c.subviews) {
+        if ((bc && [v isKindOfClass:bc]) || (sc && [v isKindOfClass:sc])) LGAttachKey(v);
+        else if (depth > 0) LGAttachKeysIn(v, depth - 1);
+    }
+}
+
 static void LGAttachKey(UIView *btn) {
     LGPrefs *P = [LGPrefs shared];
+    if (btn.window) gLastKey = btn;
     LGGlassView *g = objc_getAssociatedObject(btn, kLGKey);
     LGMetalGlassView *m = objc_getAssociatedObject(btn, kLGMetalKey);
     CGSize s = btn.bounds.size;
@@ -453,6 +523,9 @@ static void LGAttachKey(UIView *btn) {
     if (LGParentIsGlassHost((UIView *)self)) return;
     LGAttach((UIView *)self, self.contentView, LGKindOther);
 }
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
+}
 %end
 %end
 
@@ -505,29 +578,70 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
 }
 
 
-// Kilit ekrani sifre tuslari (iki olasi sinif adi; hangisi varsa)
+// Kilit ekrani sifre tuslari: tus siniflari + alt siniflari + tus takimi kapsayicilari
 %group PC1
 %hook TPNumberPadButton
-- (void)layoutSubviews {
-    %orig;
-    LGAttachKey((UIView *)self);
-}
+- (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
+- (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
 %end
 %end
 
 %group PC2
 %hook SBUIPasscodeNumberPadButton
+- (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
+- (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+%end
+%end
+
+%group PC3
+%hook TPNumberPadLightStyleButton
+- (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
+- (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+%end
+%end
+
+%group PC4
+%hook TPNumberPadDarkStyleButton
+- (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
+- (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+%end
+%end
+
+%group PN1
+%hook TPNumberPad
+- (void)layoutSubviews { %orig; LGAttachKeysIn((UIView *)self, 2); }
+%end
+%end
+
+%group PN2
+%hook SBUIPasscodeLockNumberPad
+- (void)layoutSubviews { %orig; LGAttachKeysIn((UIView *)self, 2); }
+%end
+%end
+
+// _UIBackdropView: tam ekransa yakin blur'lar icin (sifre arka plani olabilir)
+%group BD
+%hook _UIBackdropView
 - (void)layoutSubviews {
     %orig;
-    LGAttachKey((UIView *)self);
+    UIView *v = (UIView *)self;
+    if (LGIsHuge(v)) LGRegisterHuge(v);
+}
+- (void)setAlpha:(CGFloat)a {
+    %orig(LGAdjustAlpha((UIView *)self, a));
 }
 %end
 %end
 
-static BOOL gPC1 = NO, gPC2 = NO;
+static BOOL gPC[8];
 static void LGInitPasscode(void) {
-    if (!gPC1 && objc_getClass("TPNumberPadButton")) { gPC1 = YES; %init(PC1); }
-    if (!gPC2 && objc_getClass("SBUIPasscodeNumberPadButton")) { gPC2 = YES; %init(PC2); }
+    if (!gPC[1] && objc_getClass("TPNumberPadButton")) { gPC[1] = YES; %init(PC1); }
+    if (!gPC[2] && objc_getClass("SBUIPasscodeNumberPadButton")) { gPC[2] = YES; %init(PC2); }
+    if (!gPC[3] && objc_getClass("TPNumberPadLightStyleButton")) { gPC[3] = YES; %init(PC3); }
+    if (!gPC[4] && objc_getClass("TPNumberPadDarkStyleButton")) { gPC[4] = YES; %init(PC4); }
+    if (!gPC[5] && objc_getClass("TPNumberPad")) { gPC[5] = YES; %init(PN1); }
+    if (!gPC[6] && objc_getClass("SBUIPasscodeLockNumberPad")) { gPC[6] = YES; %init(PN2); }
+    if (!gPC[7] && objc_getClass("_UIBackdropView")) { gPC[7] = YES; %init(BD); }
 }
 
 // Bu sinifli framework'ler gec yuklenebilir; yuklenince baglan
@@ -543,10 +657,12 @@ static void LGImageAddedSB(const struct mach_header *mh, intptr_t slide) {
     @autoreleasepool {
         BOOL isSB = [[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"];
         gHosts = [NSHashTable weakObjectsHashTable];
+        gHugeHosts = [NSHashTable weakObjectsHashTable];
         [LGPrefs shared];
         [[NSNotificationCenter defaultCenter] addObserverForName:LGPrefsChanged object:nil
             queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
                 for (UIView *h in gHosts.allObjects) [h setNeedsLayout];
+                LGApplyPasscodeBlur();
                 if ([LGPrefs shared].metal) [[LGEngine shared] refresh];
             }];
         if (isSB) {

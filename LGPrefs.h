@@ -10,6 +10,7 @@ extern NSString *const LGPrefsChanged;
 @property (nonatomic, assign) BOOL folders;
 @property (nonatomic, assign) BOOL banners;   // bildirim, widget, Control Center
 @property (nonatomic, assign) BOOL controlCenter; // deneysel
+@property (nonatomic, assign) float passcodeBlur;  // kilit ekrani sifre arka plan blur gorunurlugu
 @property (nonatomic, assign) BOOL passcode;     // kilit ekrani sifre tuslari
 @property (nonatomic, assign) BOOL tabBar;       // Liquid Tab: tab bar arka plani
 @property (nonatomic, assign) BOOL tabLens;      // Liquid Tab: secili oge lensi

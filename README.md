@@ -6,7 +6,7 @@
 |---|---|
 | **Developer** | 4nn0y3dd |
 | **Bundle ID** | `com.4nn0yy.littleglass12` |
-| **Version** | 0.9.3 |
+| **Version** | 0.9.4 |
 | **Requires** | iOS 12, arm64, a jailbreak with Substrate/Substitute, PreferenceLoader |
 | **License** | GPL-3.0 |
 
@@ -30,7 +30,7 @@ iOS 26 introduced *Liquid Glass*: transparent, lens-like surfaces that bend the 
 | Dock | Real refraction, keeps the original full-width shape |
 | Folders and folder icons | Refraction + glass rim |
 | Notification banners and widgets | Refraction + glass rim |
-| Lock screen passcode keypad | A glass disc behind every number button |
+| Lock screen passcode keypad | A glass disc behind every number button, plus a slider to lighten the stock blur behind the keypad |
 | Home screen icons | Optional glass base and optional refraction behind each icon |
 | Other blur surfaces (alerts, etc.) | Light glass rim over the original blur |
 | Control Center | Experimental, **off by default** |
@@ -49,6 +49,7 @@ Changes apply instantly, no respring needed.
 | Icon glass base | Clear glass tile behind each home screen icon |
 | Icon refraction (Metal, heavy) | Refracts the background through each icon tile |
 | Icon glass strength | Tile tint and rim visibility |
+| Passcode background blur | How visible the stock blur behind the lock screen keypad is (1 = stock) |
 | Original blur visibility | 0 = fully clear glass, 1 = stock blur |
 | Glass tint | Amount of white or dark tint on the glass |
 | Refraction strength | How strongly the background is bent |
