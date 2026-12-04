@@ -184,6 +184,20 @@
 			<key>defaults</key>
 			<string>com.4nn0yy.littleglass12</string>
 			<key>key</key>
+			<string>keyMetal</string>
+			<key>label</key>
+			<string>Keypad refraction (Metal)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
 			<string>others</string>
 			<key>label</key>
 			<string>Other blur surfaces</string>
@@ -279,6 +293,32 @@
 			<string>com.4nn0yy.littleglass12</string>
 			<key>key</key>
 			<string>passcodeBlur</string>
+			<key>max</key>
+			<real>1.0</real>
+			<key>min</key>
+			<real>0.0</real>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>The stock frosted disc behind each number. 0 = clear glass keys, 1 = stock. A glass press highlight is shown when you tap a key.</string>
+			<key>label</key>
+			<string>Keypad button blur</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<real>0.0</real>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>keyBlur</string>
 			<key>max</key>
 			<real>1.0</real>
 			<key>min</key>
@@ -533,6 +573,28 @@
 			<real>2.0</real>
 			<key>showValue</key>
 			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Writes the lock screen view hierarchy to /var/mobile/Documents/LittleGlass12-debug.txt one second after the passcode keypad appears. Attach that file when reporting a problem, then turn this off.</string>
+			<key>label</key>
+			<string>Debug</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.4nn0yy.littleglass12/prefschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.4nn0yy.littleglass12</string>
+			<key>key</key>
+			<string>debug</string>
+			<key>label</key>
+			<string>Write debug log (lock screen)</string>
 		</dict>
 		<dict>
 			<key>cell</key>

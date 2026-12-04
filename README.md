@@ -6,7 +6,7 @@
 |---|---|
 | **Developer** | 4nn0y3dd |
 | **Bundle ID** | `com.4nn0yy.littleglass12` |
-| **Version** | 0.9.4 |
+| **Version** | 0.9.5 |
 | **Requires** | iOS 12, arm64, a jailbreak with Substrate/Substitute, PreferenceLoader |
 | **License** | GPL-3.0 |
 
@@ -49,6 +49,8 @@ Changes apply instantly, no respring needed.
 | Icon glass base | Clear glass tile behind each home screen icon |
 | Icon refraction (Metal, heavy) | Refracts the background through each icon tile |
 | Icon glass strength | Tile tint and rim visibility |
+| Keypad refraction (Metal) | Real refraction on the lock screen number buttons |
+| Keypad button blur | The stock frosted disc behind each number (0 = clear glass) |
 | Passcode background blur | How visible the stock blur behind the lock screen keypad is (1 = stock) |
 | Original blur visibility | 0 = fully clear glass, 1 = stock blur |
 | Glass tint | Amount of white or dark tint on the glass |
@@ -86,6 +88,10 @@ Refraction needs a live copy of the screen, so it costs more than a plain blur. 
 - Keep **Lite Glass** on.
 - Use a **Background resolution** of 0.25 to 0.5 and **Refresh rate** of 8 to 12.
 - **Icon refraction** is heavy (one glass layer per icon). Try **Icon glass base** first.
+
+## Debug log
+
+If a surface does not change, turn on **Write debug log (lock screen)**, open the passcode screen and attach `/var/mobile/Documents/LittleGlass12-debug.txt` to your report. It lists the lock screen view classes so the right one can be targeted. Turn it off afterwards.
 
 ## Known limitations
 

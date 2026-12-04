@@ -1,7 +1,7 @@
 Package: com.4nn0yy.littleglass12
 Name: LittleGlass 12
 Depends: mobilesubstrate, preferenceloader
-Version: 0.9.4
+Version: 0.9.5
 Architecture: iphoneos-arm
 Description: Liquid Glass style refraction, clear glass icons and a full settings panel for iOS 12.
  LittleGlass 12 brings the look of Liquid Glass to iOS 12. It replaces the

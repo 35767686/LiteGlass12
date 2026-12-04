@@ -82,7 +82,9 @@ static BOOL LGKindEnabled(LGKind k) {
 }
 
 // Materyalin alpha'sini sistemden bagimsiz tut: cam aktifken carpan uygula
+static BOOL gBypass = NO;   // kendi atamalarimizda carpani tekrar uygulama
 static CGFloat LGAdjustAlpha(UIView *v, CGFloat a) {
+    if (gBypass) return a;
     objc_setAssociatedObject(v, kLGReqAlpha, @(a), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if ([objc_getAssociatedObject(v, kLGActive) boolValue]) {
         NSNumber *f = objc_getAssociatedObject(v, kLGFactor);
@@ -128,6 +130,7 @@ static void LGPlace(UIView *v, UIView *container, UIView *host, BOOL sibling) {
 static NSHashTable *gHugeHosts;       // tam ekran blur yuzeyleri
 static __weak UIView *gLastKey;       // en son gorulen sifre tusu
 static BOOL gPasscodeUp = NO;
+static NSTimer *gPCTimer;
 
 static void LGSetFactor(UIView *host, BOOL on, CGFloat factor) {
     NSNumber *req = objc_getAssociatedObject(host, kLGReqAlpha);
@@ -138,12 +141,45 @@ static void LGSetFactor(UIView *host, BOOL on, CGFloat factor) {
     objc_setAssociatedObject(host, kLGActive, @(on), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(host, kLGFactor, on ? @(factor) : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     CGFloat want = on ? req.doubleValue * factor : req.doubleValue;
-    if (fabs(host.alpha - want) > 0.001) host.alpha = req.doubleValue;   // setAlpha hook'u carpani uygular
+    if (fabs(host.alpha - want) > 0.001) {
+        gBypass = YES;          // carpani kendimiz uyguluyoruz, setAlpha kancasi tekrar carpmasin
+        host.alpha = want;
+        gBypass = NO;
+    }
+}
+
+static BOOL LGIsHuge(UIView *v) {
+    CGSize s = v.bounds.size, scr = [UIScreen mainScreen].bounds.size;
+    return (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
+}
+
+static void LGRegisterHuge(UIView *host) {
+    if (!gHugeHosts) gHugeHosts = [NSHashTable weakObjectsHashTable];
+    if (![gHugeHosts containsObject:host]) [gHugeHosts addObject:host];
+}
+
+// Sinif adina bakmadan, tum pencerelerde blur gibi gorunen buyuk view'lari bul
+static void LGSweep(UIView *v, int depth) {
+    if (depth > 14) return;
+    CGSize s = v.bounds.size, scr = [UIScreen mainScreen].bounds.size;
+    BOOL big = (s.width * s.height >= scr.width * scr.height * 0.45);
+    if (big) {
+        NSString *cn = NSStringFromClass([v class]);
+        BOOL match = ([cn rangeOfString:@"Blur" options:NSCaseInsensitiveSearch].location != NSNotFound) ||
+                     ([cn rangeOfString:@"Backdrop" options:NSCaseInsensitiveSearch].location != NSNotFound) ||
+                     ([cn rangeOfString:@"Material" options:NSCaseInsensitiveSearch].location != NSNotFound) ||
+                     ([cn rangeOfString:@"EffectView" options:NSCaseInsensitiveSearch].location != NSNotFound);
+        if (match) LGRegisterHuge(v);
+    }
+    for (UIView *sub in v.subviews) LGSweep(sub, depth + 1);
 }
 
 static void LGApplyPasscodeBlur(void) {
     LGPrefs *P = [LGPrefs shared];
     BOOL on = gPasscodeUp && P.enabled && P.passcode && P.passcodeBlur < 0.999f;
+    if (gPasscodeUp) {
+        for (UIWindow *w in [UIApplication sharedApplication].windows) LGSweep(w, 0);
+    }
     UIView *key = gLastKey;
     for (UIView *h in gHugeHosts.allObjects) {
         BOOL skip = (key && [key isDescendantOfView:h]);   // tuslari icinde tasiyan view'a dokunma
@@ -151,23 +187,43 @@ static void LGApplyPasscodeBlur(void) {
     }
 }
 
+// --- Hata ayiklama: kilit ekrani view agacini dosyaya yaz
+static void LGDumpView(UIView *v, int depth, NSMutableString *out) {
+    if (out.length > 250000 || depth > 20) return;
+    for (UIView *sv in v.subviews) {
+        [out appendFormat:@"%*s%@ frame=%@ a=%.2f hid=%d layer=%@\n", depth * 2, "",
+            NSStringFromClass([sv class]), NSStringFromCGRect(sv.frame), sv.alpha, sv.hidden,
+            NSStringFromClass([sv.layer class])];
+        LGDumpView(sv, depth + 1, out);
+    }
+}
+static void LGDumpHierarchy(void) {
+    NSMutableString *out = [NSMutableString stringWithFormat:@"LittleGlass12 debug %@\n", [NSDate date]];
+    for (UIWindow *w in [UIApplication sharedApplication].windows) {
+        [out appendFormat:@"WINDOW %@ level=%.0f frame=%@ hid=%d a=%.2f\n", NSStringFromClass([w class]),
+            w.windowLevel, NSStringFromCGRect(w.frame), w.hidden, w.alpha];
+        LGDumpView(w, 1, out);
+    }
+    [out writeToFile:@"/var/mobile/Documents/LittleGlass12-debug.txt" atomically:YES
+            encoding:NSUTF8StringEncoding error:nil];
+}
+
 static void LGPasscodeSet(BOOL up) {
     if (gPasscodeUp == up) return;
     gPasscodeUp = up;
-    LGApplyPasscodeBlur();
-}
-
-static void LGRegisterHuge(UIView *host) {
-    if (!gHugeHosts) gHugeHosts = [NSHashTable weakObjectsHashTable];
-    if (![gHugeHosts containsObject:host]) {
-        [gHugeHosts addObject:host];
-        if (gPasscodeUp) LGApplyPasscodeBlur();
+    [gPCTimer invalidate];
+    gPCTimer = nil;
+    if (up) {
+        // sistem alpha'yi geri alirsa diye duzenli olarak yeniden uygula
+        gPCTimer = [NSTimer scheduledTimerWithTimeInterval:0.4 repeats:YES block:^(NSTimer *t) {
+            LGApplyPasscodeBlur();
+        }];
+        if ([LGPrefs shared].debug) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{ LGDumpHierarchy(); });
+        }
     }
-}
-
-static BOOL LGIsHuge(UIView *v) {
-    CGSize s = v.bounds.size, scr = [UIScreen mainScreen].bounds.size;
-    return (s.width >= scr.width - 1 && s.height >= scr.height * 0.5);
+    LGApplyPasscodeBlur();
 }
 
 static void LGAttach(UIView *host, UIView *content, LGKind kind) {
@@ -382,15 +438,39 @@ static void LGAttachTab(UIView *host, BOOL isBar) {
 
 #pragma mark - Kilit ekrani sifre tuslari
 
-// Yuvarlak sifre tuslarinin arkasina cam koy. Tusun kendi dairesi ve rakam etiketi
-// oldugu gibi kalir (basma geri bildirimi bozulmaz), cam bunlarin ALTINA gelir.
+static const void *kLGPressKey = &kLGPressKey;   // basma vurgusu view'i
+
+static UIView *LGFindCircle(UIView *btn) {
+    @try {
+        id c = [btn valueForKey:@"_circleView"];
+        if ([c isKindOfClass:[UIView class]]) return c;
+    } @catch (__unused NSException *e) {}
+    return nil;
+}
+
+// Tusun kendi blur dairesi: "Keypad button blur" ayari (0 = net cam)
+static void LGKeyCircle(UIView *btn) {
+    LGPrefs *P = [LGPrefs shared];
+    UIView *circle = LGFindCircle(btn);
+    if (!circle) return;
+    BOOL on = P.enabled && P.passcode && P.keyBlur < 0.999f;
+    LGSetFactor(circle, on, P.keyBlur);
+}
+
+// Daire gizlenince basma geri bildirimi kaybolmasin: cam uzerinde kendi vurgumuz
+static void LGKeyPress(UIView *btn, BOOL down) {
+    UIView *pv = objc_getAssociatedObject(btn, kLGPressKey);
+    if (pv) [UIView animateWithDuration:0.12 animations:^{ pv.alpha = down ? 1.0 : 0.0; }];
+    LGKeyCircle(btn);
+}
+
 static void LGKeyWindowChanged(UIView *btn) {
     if (btn.window) { gLastKey = btn; LGPasscodeSet(YES); }
     else LGPasscodeSet(NO);
 }
 
-// Bir kapsayicinin icindeki tum sifre tuslarina cam ekle (alt siniflar dahil)
 static void LGAttachKey(UIView *btn);
+// Bir kapsayicinin icindeki tum sifre tuslarina cam ekle (alt siniflar dahil)
 static void LGAttachKeysIn(UIView *c, int depth) {
     Class bc = NSClassFromString(@"TPNumberPadButton");
     Class sc = NSClassFromString(@"SBUIPasscodeNumberPadButton");
@@ -405,22 +485,21 @@ static void LGAttachKey(UIView *btn) {
     if (btn.window) gLastKey = btn;
     LGGlassView *g = objc_getAssociatedObject(btn, kLGKey);
     LGMetalGlassView *m = objc_getAssociatedObject(btn, kLGMetalKey);
+    UIView *pv = objc_getAssociatedObject(btn, kLGPressKey);
     CGSize s = btn.bounds.size;
 
+    LGKeyCircle(btn);
     if (!P.enabled || !P.passcode || s.width < 24 || s.height < 24) {
         if (g) g.hidden = YES;
         if (m) m.hidden = YES;
+        if (pv) pv.hidden = YES;
         return;
     }
     if (!gHosts) gHosts = [NSHashTable weakObjectsHashTable];
     [gHosts addObject:btn];
 
     CGRect fr;
-    UIView *circle = nil;
-    @try {
-        id c = [btn valueForKey:@"_circleView"];
-        if ([c isKindOfClass:[UIView class]]) circle = c;
-    } @catch (__unused NSException *e) {}
+    UIView *circle = LGFindCircle(btn);
     if (circle && circle.superview == btn && circle.bounds.size.width > 24) {
         fr = circle.frame;
     } else {
@@ -428,7 +507,7 @@ static void LGAttachKey(UIView *btn) {
         fr = CGRectMake((s.width - d) / 2.0, (s.height - d) / 2.0, d, d);
     }
     CGFloat r = MIN(fr.size.width, fr.size.height) / 2.0;   // tam daire
-    BOOL useMetal = P.metal && [LGEngine shared].available;
+    BOOL useMetal = P.metal && P.keyMetal && [LGEngine shared].available;
 
     if (!g) {
         g = [[LGGlassView alloc] initWithFrame:fr];
@@ -456,6 +535,21 @@ static void LGAttachKey(UIView *btn) {
     } else if (m) {
         m.hidden = YES;
     }
+
+    // Basma vurgusu: camin ustunde (daire gizliyken de geri bildirim olsun)
+    if (!pv) {
+        pv = [UIView new];
+        pv.userInteractionEnabled = NO;
+        pv.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.28];
+        pv.layer.masksToBounds = YES;
+        pv.alpha = 0;
+        objc_setAssociatedObject(btn, kLGPressKey, pv, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    UIView *anchor = (useMetal && m.superview == btn) ? (UIView *)m : (UIView *)g;
+    LGPlace(pv, btn, anchor, YES);
+    pv.hidden = NO;
+    pv.layer.cornerRadius = r;
+    if (!CGRectEqualToRect(pv.frame, fr)) pv.frame = fr;
 }
 
 #pragma mark - Hook'lar
@@ -583,6 +677,7 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
 %hook TPNumberPadButton
 - (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
 - (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+- (void)setHighlighted:(BOOL)h { %orig; LGKeyPress((UIView *)self, h); }
 %end
 %end
 
@@ -590,6 +685,7 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
 %hook SBUIPasscodeNumberPadButton
 - (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
 - (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+- (void)setHighlighted:(BOOL)h { %orig; LGKeyPress((UIView *)self, h); }
 %end
 %end
 
@@ -597,6 +693,7 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
 %hook TPNumberPadLightStyleButton
 - (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
 - (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+- (void)setHighlighted:(BOOL)h { %orig; LGKeyPress((UIView *)self, h); }
 %end
 %end
 
@@ -604,6 +701,7 @@ static void LGImageAdded(const struct mach_header *mh, intptr_t slide) {
 %hook TPNumberPadDarkStyleButton
 - (void)layoutSubviews { %orig; LGAttachKey((UIView *)self); }
 - (void)didMoveToWindow { %orig; LGKeyWindowChanged((UIView *)self); }
+- (void)setHighlighted:(BOOL)h { %orig; LGKeyPress((UIView *)self, h); }
 %end
 %end
 

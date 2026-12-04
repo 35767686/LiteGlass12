@@ -47,6 +47,9 @@ static void LGPrefsCallback(CFNotificationCenterRef c, void *o, CFStringRef n, c
     _controlCenter = LGBool(@"controlCenter", NO);
     _passcode   = LGBool(@"passcode", YES);
     _passcodeBlur = LGFloat(@"passcodeBlur", 0.35f);
+    _keyMetal   = LGBool(@"keyMetal", YES);
+    _keyBlur    = LGFloat(@"keyBlur", 0.0f);
+    _debug      = LGBool(@"debug", NO);
     _tabBar     = LGBool(@"tabBar", YES);
     _tabLens    = LGBool(@"tabLens", YES);
     _icons      = LGBool(@"icons", YES);
